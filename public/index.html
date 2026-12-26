@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 <style>
-:root{--side:#0f3d43;--accent:#0d7c72;--line:#dce5e5}
+:root{--side:#0a2a6e;--accent:#0d80f0;--line:#dce5e5}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;background:#f3f6f6;color:#14262b}
 input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:100%}
@@ -41,14 +41,39 @@ dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
 .cal button{background:#fff;color:#14262b;padding:4px 0;line-height:1.2}
 .cal button small{display:block;font-size:10px;color:#777}
 .cal button.on{background:var(--accent);color:#fff}.cal button.on small{color:#fff}
-body{background:#f3f6fd;color:#1c2759}
-aside{background:linear-gradient(180deg,var(--side),#1d2766)!important}
-.panel{border:0;border-radius:16px;box-shadow:0 4px 18px #3644a814}
+body{background:#f3f6fd;color:#0a1f45}
+aside{background:linear-gradient(180deg,var(--side),#061a47)!important}
+.panel{border:0;border-radius:16px;box-shadow:0 4px 18px #0d80f014}
 button,input,select{border-radius:10px}
 dialog form.row>*{flex:1 1 100%}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
-.card{color:#fff;border-radius:16px;padding:18px;box-shadow:0 8px 20px #3644a826}
+.card{color:#fff;border-radius:16px;padding:18px;box-shadow:0 8px 20px #0d80f026}
 .card b{display:block;font-size:26px}.card i{float:right;font-size:22px;opacity:.8}
+
+/* ==== Thêm mới cho tab Cài đặt (xem mục 2) ==== */
+.umgr{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+.ulist{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ulist .uhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ulist ul{margin:0;padding:0;max-height:70vh;overflow:auto}
+.ulist li{list-style:none;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.ulist li:hover{background:#f7f9ff}
+.ulist li.active{background:#eaf2ff;border-left:3px solid var(--accent)}
+.ulist li small{display:block;color:#889;font-size:12px}
+.udetail{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.udetail .uh{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.udetail .uh h3{margin:0}
+.udetail .uh small{color:#889}
+.pgroup{margin-top:18px}
+.pgroup h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:14px;color:#445}
+.pgroup .lnk{font-weight:400;font-size:12.5px;cursor:pointer;color:var(--accent);text-decoration:none;margin-left:10px}
+.prow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.pitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:#f5f7fc;border-radius:8px;font-size:14px}
+.sw{position:relative;display:inline-block;width:40px;height:23px;flex:none}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#ccd2dc;border-radius:999px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(17px)}
 </style>
 </head>
 <body>
@@ -81,7 +106,6 @@ const $ = (s) => document.querySelector(s);
 const TABS = [["tong-quan","Tổng quan","gauge-high"],["ban-hang","Bán hàng","cart-shopping"],["san-pham","Sản phẩm","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
   ["bao-cao","Báo cáo","chart-column"],["khach-hang","Khách hàng","users"],["nha-cung-cap","Nhà cung cấp","industry"],["cai-dat","Cài đặt","gear"]];
-const THEMES = { "Chàm":["#3644a8","#3b4cc0"], "Xanh ngọc":["#0f3d43","#0d7c72"], "Tím":["#4a2f8f","#6a45d1"], "Cam":["#8a3f12","#d35400"], "Đen":["#2a2f3a","#444b57"] };
 let D = {}, me = null;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -90,13 +114,6 @@ const day = (d) => new Date(d).toLocaleDateString("vi-VN");
 const can = (p) => me.role === "admin" || me.perms.includes(p);
 const run = async (q) => { const { data, error } = await q; if (error) throw error; return data; };
 const users = async (body) => { const r = await run(db.functions.invoke("users", { body })); if (r.error) throw new Error(r.error); };
-
-function theme(name) {
-  const [side, accent] = THEMES[name] || THEMES["Chàm"];
-  document.documentElement.style.setProperty("--side", side);
-  document.documentElement.style.setProperty("--accent", accent);
-  localStorage.setItem("theme", name);
-}
 
 // Tải sẵn mọi dữ liệu để chuyển tab hiện ngay
 async function load() {
@@ -302,22 +319,127 @@ function trade(buy) {
 }
 
 function settings() {
-  const wrap = document.createElement("div");
-  wrap.innerHTML = `<div class="panel row"><b>Màu chủ đề</b>${Object.entries(THEMES).map(([n, c]) =>
-    `<button data-t="${n}" style="background:${c[1]}">${n}</button>`).join("")}</div>`;
-  wrap.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => theme(b.dataset.t)));
-  if (me.role !== "admin") return wrap;
+  if (me.role !== "admin") return document.createElement("div");
   const perms = [...TABS.slice(0, 9).map(([id, n]) => [id, n]), ["sua","Được sửa"], ["xoa","Được xóa"]];
-  wrap.append(screen({
-    fields: [["name","Họ tên","text",true], ["username","Tên đăng nhập","text",true], ["pin","Mật khẩu 6 số","password"],
-      ...perms.map(([id, n]) => [id, n, "checkbox"])],
-    heads: ["Họ tên","Đăng nhập","Vai trò"],
-    rows: D.profiles.map((u) => [[u.name, u.username, u.role], u]),
-    edit: (u) => ({ name: u.name, username: u.username, ...Object.fromEntries(perms.map(([id]) => [id, u.perms.includes(id)])) }),
-    save: (v, cur) => users({ action: cur ? "update" : "create", id: cur?.id, name: v.name, pin: v.pin,
-      username: v.username.trim().toLowerCase(), perms: perms.map(([id]) => id).filter((id) => v[id]) }),
-    del: (u) => users({ action: "delete", id: u.id }),
-  }));
+  const wrap = document.createElement("div");
+  let sel = D.profiles[0] || null;
+
+  const sw = (id, label, checked) => `
+    <label class="pitem">${esc(label)}
+      <span class="sw"><input type="checkbox" data-perm="${id}" ${checked ? "checked" : ""}><span></span></span>
+    </label>`;
+
+  function draw() {
+    wrap.innerHTML = `
+      <div class="umgr">
+        <div class="ulist">
+          <div class="uhead"><b>Tài khoản</b><button data-act="add"><i class="fa-solid fa-user-plus"></i> Thêm</button></div>
+          <ul>${D.profiles.map((u) => `
+            <li data-id="${u.id}" class="${sel?.id === u.id ? "active" : ""}">
+              ${esc(u.name)}<small>${esc(u.username)} · ${u.role === "admin" ? "Quản trị" : "Người dùng"}</small>
+            </li>`).join("")}</ul>
+        </div>
+        ${!sel ? `<div class="udetail">Chọn một tài khoản để xem chi tiết</div>` : `
+        <div class="udetail">
+          <div class="uh">
+            <div><h3>${esc(sel.name)}</h3><small>${esc(sel.username)} · ${sel.role === "admin" ? "Quản trị" : "Người dùng"}</small></div>
+            <div class="row">
+              <button class="ghost" data-act="rename"><i class="fa-solid fa-pen"></i> Sửa tên</button>
+              <button class="ghost" data-act="pin"><i class="fa-solid fa-key"></i> Đổi mật khẩu</button>
+              ${sel.role === "admin" ? "" : `<button class="ghost" data-act="del"><i class="fa-solid fa-trash"></i> Xóa</button>`}
+            </div>
+          </div>
+          ${sel.role === "admin" ? `<p style="color:#889;margin-top:14px">Tài khoản quản trị có toàn quyền.</p>` : `
+          <div class="pgroup">
+            <h4><span>Xem menu</span><span><a class="lnk" data-all="1">Bật hết</a><a class="lnk" data-all="0">Tắt hết</a></span></h4>
+            <div class="prow">${TABS.slice(0, 9).map(([id, n]) => sw(id, n, sel.perms.includes(id))).join("")}</div>
+          </div>
+          <div class="pgroup">
+            <h4><span>Quyền thao tác</span></h4>
+            <div class="prow">${sw("sua", "Được sửa", sel.perms.includes("sua"))}${sw("xoa", "Được xóa", sel.perms.includes("xoa"))}</div>
+          </div>`}
+        </div>`}
+      </div>`;
+
+    wrap.querySelectorAll("[data-id]").forEach((li) => (li.onclick = () => { sel = D.profiles.find((u) => u.id === li.dataset.id); draw(); }));
+    wrap.querySelectorAll("[data-perm]").forEach((cb) => (cb.onchange = () => {
+      const next = perms.map(([id]) => id).filter((id) => (id === cb.dataset.perm ? cb.checked : sel.perms.includes(id)));
+      patch({ perms: next });
+    }));
+    wrap.querySelectorAll("[data-all]").forEach((a) => (a.onclick = () => {
+      const on = a.dataset.all === "1", menuIds = TABS.slice(0, 9).map(([id]) => id);
+      const next = on ? [...new Set([...sel.perms, ...menuIds])] : sel.perms.filter((p) => !menuIds.includes(p));
+      patch({ perms: next });
+    }));
+    const bind = (q, fn) => { const b = wrap.querySelector(q); if (b) b.onclick = fn; };
+    bind("[data-act=add]", addUser);
+    bind("[data-act=rename]", renameUser);
+    bind("[data-act=pin]", changePin);
+    bind("[data-act=del]", delUser);
+  }
+
+  async function patch(v) {
+    Object.assign(sel, v);
+    try {
+      await users({ action: "update", id: sel.id, name: sel.name, username: sel.username, perms: sel.perms });
+      await load();
+      sel = D.profiles.find((u) => u.id === sel.id);
+    } catch (e) { await ask("Lỗi: " + e.message); }
+    draw();
+  }
+
+  function addUser() {
+    const d = modal(`<h3 style="margin-top:0">Thêm tài khoản</h3>
+      <form class="row" style="flex-direction:column">
+        <input name="name" placeholder="Họ tên" required>
+        <input name="username" placeholder="Tên đăng nhập" required>
+        <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu 6 số" required>
+        <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Thêm</button></div>
+      </form>`);
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(e.target));
+      d.close();
+      try {
+        await users({ action: "create", name: v.name, username: v.username.trim().toLowerCase(), pin: v.pin, perms: [] });
+        await load(); sel = D.profiles.at(-1); draw();
+      } catch (e2) { ask("Lỗi: " + e2.message); }
+    };
+  }
+
+  function renameUser() {
+    const d = modal(`<h3 style="margin-top:0">Sửa tên</h3>
+      <form class="row" style="flex-direction:column">
+        <input name="name" value="${esc(sel.name)}" required>
+        <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Lưu</button></div>
+      </form>`);
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); const name = new FormData(e.target).get("name"); d.close(); patch({ name }); };
+  }
+
+  function changePin() {
+    const d = modal(`<h3 style="margin-top:0">Đổi mật khẩu</h3>
+      <form class="row" style="flex-direction:column">
+        <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu mới 6 số" required>
+        <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Lưu</button></div>
+      </form>`);
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const pin = new FormData(e.target).get("pin");
+      d.close();
+      try { await users({ action: "update", id: sel.id, pin }); } catch (e2) { ask("Lỗi: " + e2.message); }
+    };
+  }
+
+  async function delUser() {
+    if (!(await ask(`Xóa tài khoản "${sel.name}"?`, true))) return;
+    try { await users({ action: "delete", id: sel.id }); await load(); sel = D.profiles[0] || null; draw(); }
+    catch (e) { ask("Lỗi: " + e.message); }
+  }
+
+  draw();
   return wrap;
 }
 
@@ -444,7 +566,6 @@ $("#eye").onclick = () => {
 $("#logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("#menu").onclick = () => $("aside").classList.toggle("open");
 window.onhashchange = render;
-theme(localStorage.getItem("theme"));
 let timer;
 db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, () => {
   clearTimeout(timer);
