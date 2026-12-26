@@ -33,6 +33,14 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;bord
 td button{padding:5px 10px;margin-right:4px}
 #menu{display:none}
 @media(max-width:760px){.app{grid-template-columns:1fr}aside{display:none;position:fixed;inset:0 30% 0 0;z-index:5;overflow:auto}aside.open{display:block}#menu{display:block}}
+  dialog{border:0;border-radius:16px;padding:22px;width:min(94vw,420px);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
+.acts{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.ic{text-align:center;font-size:36px;color:var(--accent)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal button{background:#fff;color:#14262b;padding:4px 0;line-height:1.2}
+.cal button small{display:block;font-size:10px;color:#777}
+.cal button.on{background:var(--accent);color:#fff}.cal button.on small{color:#fff}
 </style>
 </head>
 <body>
@@ -92,32 +100,106 @@ async function load() {
   names.forEach((n, i) => (D[n] = res[i]));
 }
 
-// Khung: form nhập + bảng + nút sửa/xóa
+// ===== Hộp thoại giữa màn hình =====
+function modal(html) {
+  const d = document.createElement("dialog");
+  d.innerHTML = html;
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  d.showModal();
+  return d;
+}
+const ask = (text, confirmMode) => new Promise((done) => {
+  const d = modal(`<div class="ic"><i class="fa-solid fa-${confirmMode ? "trash-can" : "circle-exclamation"}"></i></div>
+    <p style="text-align:center">${esc(text)}</p><form method="dialog" class="acts">
+    ${confirmMode ? '<button class="ghost" value="">Hủy</button>' : ""}<button value="ok">${confirmMode ? "Xóa" : "Đóng"}</button></form>`);
+  d.addEventListener("close", () => done(d.returnValue === "ok"));
+});
+
+// ===== Lịch dương + âm =====
+const {sin,floor,PI}=Math, S=(x)=>sin(x*PI/180);
+const jdn=(d,m,y)=>Date.UTC(y,m-1,d)/864e5+2440588;
+function newMoon(k){const T=k/1236.85,M=359.2242+29.10535608*k,N=306.0253+385.81691806*k+.0107306*T*T,F=21.2964+390.67050646*k-.0016528*T*T;
+return floor(2415020.75933+29.53058868*k+.0001178*T*T+.00033*S(166.56+132.87*T)+(.1734-.000393*T)*S(M)+.0021*S(2*M)-.4068*S(N)+.0161*S(2*N)-.0004*S(3*N)+.0104*S(2*F)-.0051*S(M+N)-.0074*S(M-N)+.0004*S(2*F+M)-.0004*S(2*F-M)-.0006*S(2*F+N)+.001*S(2*F-N)+.0005*S(2*N+M)-(-.000278+.000265*T+.000262*T*T)+.5+7/24)}
+function sun(j){const T=(j-2451545.5-7/24)/36525,M=357.5291+35999.0503*T,L=280.46645+36000.76983*T+(1.9146-.004817*T)*S(M)+(.019993-.000101*T)*S(2*M)+.00029*S(3*M);return floor((L%360+360)%360/30)}
+function month11(y){const k=floor((jdn(31,12,y)-2415021)/29.530588853),n=newMoon(k);return sun(n)>=9?newMoon(k-1):n}
+function lunar(d,m,y){const j=jdn(d,m,y),k=floor((j-2415021.076998695)/29.530588853);let s=newMoon(k+1);if(s>j)s=newMoon(k);
+let a=month11(y),b=a;if(a>=s)a=month11(y-1);else b=month11(y+1);const diff=floor((s-a)/29);let mm=diff+11;
+if(b-a>365){const k2=floor((a-2415021.076998695)/29.530588853+.5);let i=1,last,arc=sun(newMoon(k2+1));do{last=arc;arc=sun(newMoon(k2+ ++i))}while(arc!==last&&i<14);if(diff>=i-1)mm=diff+10}
+return{d:j-s+1,m:mm>12?mm-12:mm,cc:"Giáp Ất Bính Đinh Mậu Kỷ Canh Tân Nhâm Quý".split(" ")[(j+9)%10]+" "+"Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")[(j+1)%12]}}
+
+function pickDate(input) {
+  const d = modal("");
+  let view = input.value ? new Date(input.value.split("/").reverse().join("-")) : new Date();
+  const draw = () => {
+    const y = view.getFullYear(), m = view.getMonth() + 1, today = new Date().toDateString();
+    let cells = "<span></span>".repeat((new Date(y, m - 1, 1).getDay() + 6) % 7);
+    for (let i = 1; i <= new Date(y, m, 0).getDate(); i++) {
+      const l = lunar(i, m, y);
+      cells += `<button type="button" data-d="${i}" class="${new Date(y, m - 1, i).toDateString() === today ? "on" : ""}">
+        <b>${i}</b><small>${l.d === 1 || i === 1 ? l.d + "/" + l.m : l.d}</small><small>${l.cc}</small></button>`;
+    }
+    d.innerHTML = `<div class="row" style="justify-content:space-between"><button data-s="-1">‹</button><b>Tháng ${m}/${y}</b><button data-s="1">›</button></div>
+      <div class="cal">${["T2","T3","T4","T5","T6","T7","CN"].map((x) => `<b>${x}</b>`).join("")}${cells}</div>
+      <form method="dialog" class="acts"><button class="ghost">Đóng</button></form>`;
+    d.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { view = new Date(y, m - 1 + +b.dataset.s, 1); draw(); }));
+    d.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => {
+      input.value = `${String(b.dataset.d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+      input.form.classList.add("dirty");
+      d.close();
+    }));
+  };
+  draw();
+}
+
+// ===== Form + bảng =====
+const MONEY = ["price", "cost", "paid", "amount"];
 function screen({ fields, save, heads = [], rows = [], edit, del }) {
   const box = document.createElement("div");
   box.className = "panel";
-  box.innerHTML = `<form class="row"></form><p class="msg"></p><table></table>`;
-  const form = box.querySelector("form"), msg = box.querySelector(".msg"), table = box.querySelector("table");
+  box.innerHTML = `<form class="row"></form><table></table>`;
+  const form = box.querySelector("form"), table = box.querySelector("table");
   let current = null;
   const act = async (fn) => {
-    msg.textContent = "Đang lưu...";
-    try { await fn(); await load(); render(); }
-    catch (e) { msg.textContent = "Lỗi: " + (e.code === "23503" ? "Dữ liệu đã có giao dịch, không xóa được" : e.message); }
+    try { const job = fn(); render(); await job; }
+    catch (e) { ask(e.code === "23503" ? "Dữ liệu đã có giao dịch, không xóa được" : "Lỗi: " + e.message); }
+    await load();
+    if (!$("#view .dirty")) render();
   };
   if (fields) {
-    form.innerHTML = fields.map(([n, label, type = "text", extra]) =>
-      type === "select" ? `<select name="${n}" aria-label="${label}">${extra.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`
-      : type === "checkbox" ? `<label><input type="checkbox" name="${n}"> ${label}</label>`
-      : `<input name="${n}" type="${type}" placeholder="${label}" aria-label="${label}" ${type === "number" ? 'step="any" min="0"' : ""} ${extra ? "required" : ""}>`
-    ).join("") + `<button><i class="fa-solid fa-plus"></i> <span>Thêm</span></button><button type="reset" class="ghost">Làm mới</button>`;
-    form.onreset = () => { current = null; form.querySelector("span").textContent = "Thêm"; };
-    form.onsubmit = (e) => { e.preventDefault(); act(() => save(Object.fromEntries(new FormData(form)), current)); };
+    form.innerHTML = fields.map(([n, label, type = "text", extra]) => {
+      const req = extra ? "required" : "";
+      if (type === "select") return `<select name="${n}" aria-label="${label}">${extra.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
+      if (type === "checkbox") return `<label><input type="checkbox" name="${n}"> ${label}</label>`;
+      if (MONEY.includes(n)) return `<input name="${n}" data-money inputmode="numeric" placeholder="${label}" ${req}>`;
+      if (type === "date") return `<input name="${n}" data-date inputmode="none" autocomplete="off" placeholder="${label}" required>`;
+      if (n === "buyer") return `<input name="buyer" list="buyers" placeholder="${label}" required><datalist id="buyers">${D.customers.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist>`;
+      return `<input name="${n}" type="${type}" placeholder="${label}" ${type === "number" ? 'step="any" min="0"' : ""} ${req}>`;
+    }).join("") + `<button><i class="fa-solid fa-plus"></i> <span>Thêm</span></button><button type="reset" class="ghost">Làm mới</button>`;
+    // Gõ 450 tự thành 450.000
+    form.querySelectorAll("[data-money]").forEach((i) => (i.oninput = () => {
+      const n = i.value.replace(/\.000$/, "").replace(/\D/g, "");
+      i.value = +n ? money(+n) + ".000" : "";
+      const p = Math.max(i.value.length - 4, 0);
+      i.setSelectionRange(p, p);
+    }));
+    form.querySelectorAll("[data-date]").forEach((i) => { i.onclick = () => pickDate(i); i.onkeydown = (e) => e.key !== "Tab" && (e.preventDefault(), pickDate(i)); });
+    form.addEventListener("input", () => form.classList.add("dirty"));
+    form.onreset = () => { current = null; form.classList.remove("dirty"); form.querySelector("span").textContent = "Thêm"; };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      MONEY.forEach((k) => v[k] && (v[k] = +v[k].replace(/\./g, "")));
+      form.classList.remove("dirty");
+      act(() => save(v, current));
+    };
   }
   table.innerHTML = heads.length ? `<tr>${heads.map((h) => `<th>${h}</th>`).join("")}<th></th></tr>` : "";
   rows.forEach(([cells, item]) => {
     const tr = table.insertRow();
     cells.forEach((c) => (tr.insertCell().textContent = c ?? ""));
     const td = tr.insertCell();
+    if (String(item.id).startsWith("tmp")) return;
     const button = (icon, label, onclick) => {
       const b = document.createElement("button");
       b.className = "ghost"; b.title = label; b.innerHTML = `<i class="fa-solid fa-${icon}"></i>`; b.onclick = onclick;
@@ -127,49 +209,67 @@ function screen({ fields, save, heads = [], rows = [], edit, del }) {
       form.reset(); current = item;
       Object.entries(edit(item)).forEach(([k, v]) => {
         const f = form.elements[k];
-        if (f) f.type === "checkbox" ? (f.checked = v) : (f.value = v ?? "");
+        if (f) f.type === "checkbox" ? (f.checked = v) : (f.value = MONEY.includes(k) && v != null ? money(v) : v ?? "");
       });
+      form.classList.add("dirty");
       form.querySelector("span").textContent = "Cập nhật";
       form.scrollIntoView();
     });
-    if (del && can("xoa") && !item.order_id) button("trash", "Xóa", () => confirm("Xóa dòng này?") && act(() => del(item)));
+    if (del && can("xoa") && !item.order_id) button("trash", "Xóa", async () => (await ask("Xóa dòng này?", true)) && act(() => del(item)));
   });
   return box;
 }
 
-// Thêm / sửa / xóa cho bảng thường
+const temp = () => ({ id: "tmp" + Date.now(), created_at: new Date().toISOString() });
+const drop = (t, r) => { D[t] = D[t].filter((x) => x.id !== r.id); return run(db.from(t).delete().eq("id", r.id)); };
+
 function crud(t, fields, heads, cells) {
   return screen({
     fields, heads, rows: D[t].map((r) => [cells(r), r]), edit: (r) => r,
     save: (v, cur) => {
       for (const k in v) if (v[k] === "") cur && k === "phone" ? (v[k] = null) : delete v[k];
-      return run(cur ? db.from(t).update(v).eq("id", cur.id) : db.from(t).insert(v));
+      const q = cur ? db.from(t).update(v).eq("id", cur.id) : db.from(t).insert(v);
+      cur ? Object.assign(cur, v) : D[t].unshift({ ...temp(), ...v });
+      return run(q);
     },
-    del: (r) => run(db.from(t).delete().eq("id", r.id)),
+    del: (r) => drop(t, r),
   });
 }
 const partner = (t, label) => crud(t, [["name","Tên " + label,"text",true],["phone","Số điện thoại","tel"]], ["Tên","Điện thoại"], (r) => [r.name, r.phone]);
 
 function trade(buy) {
   const list = (t, first) => [["", first], ...D[t].map((r) => [r.id, r.name])];
+  const product = (id) => D.products.find((p) => p.id === id)?.name;
+  const data = D.orders.filter((o) => (o.kind === "purchase") === buy);
   return screen({
     fields: [...(buy ? [] : [["kind","Loại","select",[["sale","Bán hàng"],["sale_return","Khách trả"]]]]),
-      ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")], ["qty","Số lượng","number",true],
-      ["price", buy ? "Giá nhập" : "Giá (trống = giá bán)","number",buy], ["paid","Đã trả (trống = đủ)","number"],
-      buy ? ["supplier_id","NCC","select",list("suppliers","Nhà cung cấp")] : ["customer_id","Khách","select",list("customers","Khách lẻ")]],
+      ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")],
+      ...(buy ? [] : [["buyer","Người mua"], ["seller","Người bán","select",[["","Người bán"], ...["Tân","Pháp","Linh","Tuấn"].map((n) => [n, n])]]]),
+      ["qty","Số lượng","number",true],
+      ["price", buy ? "Giá nhập" : "Giá bán","number",buy],
+      ["paid", buy ? "Đã trả (trống = đủ)" : "Đã trả (trống = chưa trả)","number"],
+      buy ? ["supplier_id","NCC","select",list("suppliers","Nhà cung cấp")] : ["delivery_date","Ngày giao","date"]],
     save: (v) => {
       for (const k in v) if (v[k] === "") delete v[k];
       if (!v.product_id) throw new Error("Hãy chọn sản phẩm");
       if (buy) v.kind = "purchase";
+      else {
+        if (!v.seller) throw new Error("Hãy chọn người bán");
+        v.delivery_date = v.delivery_date.split("/").reverse().join("-");
+      }
       v.price ??= D.products.find((p) => p.id === v.product_id).price;
-      v.paid ??= v.qty * v.price;
+      v.paid ??= buy ? v.qty * v.price : 0;
+      D.orders.unshift({ ...temp(), ...v });
       return run(db.from("orders").insert(v));
     },
-    heads: ["Ngày","Loại","Sản phẩm","SL","Thành tiền","Đã trả"],
-    rows: D.orders.filter((o) => (o.kind === "purchase") === buy).map((o) => [[day(o.created_at),
-      { sale:"Bán", sale_return:"Trả", purchase:"Nhập" }[o.kind], D.products.find((p) => p.id === o.product_id)?.name,
-      o.qty, money(o.qty * o.price), money(o.paid)], o]),
-    del: (o) => run(db.from("orders").delete().eq("id", o.id)),
+    heads: buy ? ["Ngày","Sản phẩm","SL","Giá nhập","Thành tiền","Đã trả"]
+      : ["STT","Người bán","Người mua","Sản phẩm","Số lượng","Giá bán","Ngày giao","Thành tiền","Đã trả","Còn lại"],
+    rows: data.map((o, i) => [buy
+      ? [day(o.created_at), product(o.product_id), o.qty, money(o.price), money(o.qty * o.price), money(o.paid)]
+      : [i + 1, o.seller, o.buyer || D.customers.find((c) => c.id === o.customer_id)?.name,
+         product(o.product_id) + (o.kind === "sale_return" ? " (trả)" : ""), o.qty, money(o.price),
+         o.delivery_date ? day(o.delivery_date) : "", money(o.qty * o.price), money(o.paid), money(o.qty * o.price - o.paid)], o]),
+    del: (o) => drop("orders", o),
   });
 }
 
@@ -194,11 +294,15 @@ function settings() {
 }
 
 const VIEWS = {
-  "tong-quan": () => {
+    "tong-quan": () => {
     const m = [...D.report].sort((a, b) => b.month.localeCompare(a.month))[0] || {};
-    return screen({ heads: ["Chỉ số","Giá trị"], rows: [["Doanh thu tháng " + (m.month || ""), money(m.revenue)], ["Lãi/lỗ", money(m.profit)],
-      ["Phải thu", money(D.debts.filter((d) => d.type === "customer").reduce((s, d) => s + d.amount, 0))],
-      ["Sản phẩm sắp hết", D.products.filter((p) => p.stock <= 5).length], ["Khách hàng", D.customers.length]].map((r) => [r, {}]) });
+    const el = document.createElement("div");
+    el.append(
+      screen({ heads: ["Chỉ số","Giá trị"], rows: [["Doanh thu tháng " + (m.month || ""), money(m.revenue)], ["Lãi/lỗ", money(m.profit)],
+        ["Phải thu", money(D.debts.filter((d) => d.type === "customer").reduce((s, d) => s + d.amount, 0))]].map((r) => [r, {}]) }),
+      screen({ heads: ["Sản phẩm trong kho","Số lượng tồn","Giá nhập","Giá trị tồn"],
+        rows: D.products.map((p) => [[p.name, p.stock, money(p.cost), money(p.stock * p.cost)], {}]) }));
+    return el;
   },
   "ban-hang": () => trade(false),
   "nhap-hang": () => trade(true),
@@ -273,6 +377,15 @@ $("#logout").onclick = async () => { await db.auth.signOut(); location.reload();
 $("#menu").onclick = () => $("aside").classList.toggle("open");
 window.onhashchange = render;
 theme(localStorage.getItem("theme"));
+let timer;
+db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, () => {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (!me) return;
+    await load();
+    if (!$("#view .dirty") && !$("dialog")) render();
+  }, 300);
+}).subscribe();
 start();
 </script>
 </body>
