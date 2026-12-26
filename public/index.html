@@ -52,6 +52,8 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
   #menu{display:block}
   main{padding:14px}
 }
+select{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:100%}
+
 </style>
 </head>
 <body>
@@ -104,52 +106,163 @@ const TABS = [
 $("#nav").innerHTML = TABS.map(([id, name], i) =>
   `<a href="#${id}">${String(i + 1).padStart(2, "0")}. ${name}</a>`).join("");
 
-// Mỗi tab là một hàm vẽ nội dung. Tab chưa làm sẽ hiện thông báo.
+const money = (n) => Number(n || 0).toLocaleString("vi-VN");
+const day = (d) => new Date(d).toLocaleDateString("vi-VN");
+const q = async (query) => {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+};
+const list = (table) => q(db.from(table).select("*").order("created_at", { ascending: false }).limit(200));
+const opts = async (table, first) =>
+  [["", first], ...(await list(table)).map((r) => [r.id, r.name])];
+
+// Khung chung: form nhập (nếu có) + bảng dữ liệu
+async function screen(el, { fields, save, heads, rows }) {
+  el.innerHTML = `<div class="panel"><form class="row"></form><p class="msg" role="alert"></p>
+    <table><thead></thead><tbody></tbody></table></div>`;
+  const form = el.querySelector("form"), msg = el.querySelector(".msg");
+  try {
+    for (const [name, label, type, extra] of fields ? await fields() : []) {
+      const input = document.createElement(type === "select" ? "select" : "input");
+      input.name = name;
+      input.setAttribute("aria-label", label);
+      if (type === "select") extra.forEach(([v, t]) => input.add(new Option(t, v)));
+      else {
+        input.type = type;
+        input.placeholder = label;
+        input.required = !!extra;
+        if (type === "number") { input.min = 0; input.step = "any"; }
+      }
+      form.append(input);
+    }
+    if (fields) {
+      const button = document.createElement("button");
+      button.textContent = "Lưu";
+      form.append(button);
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        button.disabled = true;
+        try {
+          const v = Object.fromEntries([...new FormData(form)].filter(([, x]) => x !== ""));
+          await save(v);
+          await screen(el, { fields, save, heads, rows });
+        } catch (err) {
+          msg.textContent = "Không lưu được: " + err.message;
+          button.disabled = false;
+        }
+      };
+    }
+    if (!heads) return;
+    const head = el.querySelector("thead").insertRow();
+    heads.forEach((h) => (head.insertCell().textContent = h));
+    const body = el.querySelector("tbody"), data = await rows();
+    data.forEach((r) => {
+      const tr = body.insertRow();
+      r.forEach((x) => (tr.insertCell().textContent = x ?? ""));
+    });
+    if (!data.length) body.insertRow().insertCell().textContent = "Chưa có dữ liệu.";
+  } catch (err) {
+    msg.textContent = "Lỗi: " + err.message;
+  }
+}
+
+const partners = (table, label) => (el) => screen(el, {
+  fields: async () => [["name", "Tên " + label, "text", true], ["phone", "Số điện thoại", "tel"]],
+  save: (v) => q(db.from(table).insert(v)),
+  heads: ["Tên", "Điện thoại"],
+  rows: async () => (await list(table)).map((r) => [r.name, r.phone]),
+});
+
+const trade = (isBuy) => (el) => screen(el, {
+  fields: async () => [
+    ...(isBuy ? [] : [["kind", "Loại phiếu", "select", [["sale", "Bán hàng"], ["sale_return", "Khách trả hàng"]]]]),
+    ["product_id", "Sản phẩm", "select", await opts("products", "Chọn sản phẩm")],
+    ["qty", "Số lượng", "number", true],
+    ["price", isBuy ? "Giá nhập" : "Giá (trống = giá bán)", "number", isBuy],
+    ["paid", "Đã trả (trống = đủ)", "number"],
+    isBuy ? ["supplier_id", "Nhà cung cấp", "select", await opts("suppliers", "Nhà cung cấp")]
+          : ["customer_id", "Khách hàng", "select", await opts("customers", "Khách lẻ")],
+  ],
+  save: async (v) => {
+    if (!v.product_id) throw new Error("Hãy chọn sản phẩm");
+    if (isBuy) v.kind = "purchase";
+    v.price ??= (await q(db.from("products").select("price").eq("id", v.product_id).single())).price;
+    v.paid ??= v.qty * v.price;
+    await q(db.from("orders").insert(v));
+  },
+  heads: ["Ngày", "Loại", "Sản phẩm", "SL", "Thành tiền", "Đã trả"],
+  rows: async () => {
+    const query = db.from("orders").select("*, products(name)")
+      .order("created_at", { ascending: false }).limit(200);
+    const data = await q(isBuy ? query.eq("kind", "purchase") : query.neq("kind", "purchase"));
+    const names = { sale: "Bán", sale_return: "Trả", purchase: "Nhập" };
+    return data.map((r) => [day(r.created_at), names[r.kind], r.products.name, r.qty, money(r.qty * r.price), money(r.paid)]);
+  },
+});
+
 const VIEWS = {
   async "tong-quan"(el) {
-    el.innerHTML = `<div class="stats">
-      <div>Doanh thu hôm nay<b>—</b></div><div>Đơn hàng<b>—</b></div>
-      <div>Công nợ phải thu<b>—</b></div><div>Khách hàng<b id="count">…</b></div></div>`;
-    const { count, error } = await db.from("customers").select("*", { count: "exact", head: true });
-    const c = el.querySelector("#count");
-    if (c) c.textContent = error ? "Lỗi" : count;
-  },
-
-  async "khach-hang"(el) {
-    el.innerHTML = `<div class="panel">
-      <form class="row">
-        <input name="name" placeholder="Tên khách hàng" aria-label="Tên khách hàng" required>
-        <input name="phone" placeholder="Số điện thoại" aria-label="Số điện thoại">
-        <button>Thêm khách hàng</button>
-      </form>
-      <p class="msg" role="alert"></p>
-      <table><thead><tr><th>Tên</th><th>Điện thoại</th></tr></thead><tbody></tbody></table></div>`;
-    const form = el.querySelector("form"), msg = el.querySelector(".msg"), body = el.querySelector("tbody");
-
-    async function load() {
-      const { data, error } = await db.from("customers").select("name, phone").order("created_at", { ascending: false });
-      if (error) return (msg.textContent = "Không tải được dữ liệu: " + error.message);
-      body.replaceChildren(...data.map((r) => {
-        const tr = document.createElement("tr");
-        for (const v of [r.name, r.phone]) tr.insertCell().textContent = v || "";
-        return tr;
-      }));
-      if (!data.length) body.innerHTML = `<tr><td colspan="2">Chưa có khách hàng. Hãy thêm người đầu tiên.</td></tr>`;
+    try {
+      const [products, debts, months, customers] = await Promise.all([
+        list("products"), q(db.from("debts").select("*")),
+        q(db.from("report").select("*").order("month", { ascending: false }).limit(1)), list("customers"),
+      ]);
+      const m = months[0] || {};
+      const receivable = debts.filter((d) => d.type === "customer").reduce((s, d) => s + d.amount, 0);
+      const stats = [["Doanh thu " + (m.month || ""), money(m.revenue)], ["Lãi " + (m.month || ""), money(m.profit)],
+        ["Công nợ phải thu", money(receivable)], ["Sản phẩm sắp hết", products.filter((p) => p.stock <= 5).length],
+        ["Khách hàng", customers.length]];
+      el.innerHTML = `<div class="stats">${stats.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join("")}</div>`;
+    } catch (err) {
+      el.textContent = "Lỗi: " + err.message;
     }
-
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const button = form.querySelector("button");
-      button.disabled = true;
-      msg.textContent = "";
-      const { error } = await db.from("customers").insert(Object.fromEntries(new FormData(form)));
-      button.disabled = false;
-      if (error) return (msg.textContent = "Không lưu được: " + error.message);
-      form.reset();
-      load();
-    };
-    await load();
   },
+  "ban-hang": trade(false),
+  "nhap-hang": trade(true),
+  "khach-hang": partners("customers", "khách hàng"),
+  "nha-cung-cap": partners("suppliers", "nhà cung cấp"),
+  "san-pham": (el) => screen(el, {
+    fields: async () => [["name", "Tên sản phẩm", "text", true], ["price", "Giá bán", "number", true],
+      ["cost", "Giá vốn", "number"], ["stock", "Tồn đầu", "number"]],
+    save: (v) => q(db.from("products").insert(v)),
+    heads: ["Tên", "Giá bán", "Giá vốn", "Tồn kho"],
+    rows: async () => (await list("products")).map((r) => [r.name, money(r.price), money(r.cost), r.stock]),
+  }),
+  "thu-chi": (el) => screen(el, {
+    fields: async () => [["type", "Loại", "select", [["thu", "Thu tiền"], ["chi", "Chi tiền"]]],
+      ["amount", "Số tiền", "number", true], ["note", "Nội dung", "text", true]],
+    save: (v) => q(db.from("cash").insert(v)),
+    heads: ["Ngày", "Loại", "Số tiền", "Nội dung"],
+    rows: async () => (await list("cash")).map((r) => [day(r.created_at), r.type === "thu" ? "Thu" : "Chi", money(r.amount), r.note]),
+  }),
+  "cong-no": (el) => screen(el, {
+    fields: async () => [["who", "Đối tượng", "select",
+      (await q(db.from("debts").select("*"))).map((d) => [d.type + ":" + d.id, d.name])],
+      ["amount", "Số tiền thanh toán", "number", true]],
+    save: (v) => {
+      if (!v.who) throw new Error("Không có công nợ để thanh toán");
+      const [type, id] = v.who.split(":");
+      return q(db.from("cash").insert({ type: type === "customer" ? "thu" : "chi",
+        [type + "_id"]: id, amount: v.amount, note: "Thanh toán công nợ" }));
+    },
+    heads: ["Đối tượng", "Loại", "Còn nợ"],
+    rows: async () => (await q(db.from("debts").select("*"))).map((d) =>
+      [d.name, d.type === "customer" ? "Phải thu" : "Phải trả", money(d.amount)]),
+  }),
+  "bao-cao": (el) => screen(el, {
+    heads: ["Tháng", "Doanh thu", "Giá vốn", "Lãi/lỗ", "Tiền thu", "Tiền chi"],
+    rows: async () => (await q(db.from("report").select("*").order("month", { ascending: false })))
+      .map((r) => [r.month, ...[r.revenue, r.cogs, r.profit, r.cash_in, r.cash_out].map(money)]),
+  }),
+  "cai-dat": (el) => screen(el, {
+    fields: async () => [["password", "Mật khẩu mới", "password", true]],
+    save: async (v) => {
+      const { error } = await db.auth.updateUser({ password: v.password });
+      if (error) throw error;
+      alert("Đã đổi mật khẩu");
+    },
+  }),
 };
 
 function render() {
