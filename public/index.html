@@ -32,7 +32,17 @@ header{display:flex;gap:12px;align-items:center}header h2{flex:1;margin:0}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
 td button{padding:5px 10px;margin-right:4px}
 #menu{display:none}
-@media(max-width:760px){.app{grid-template-columns:1fr}aside{display:none;position:fixed;inset:0 30% 0 0;z-index:5;overflow:auto}aside.open{display:flex}#menu{display:block}}
+#close-menu{display:none;background:none;border:0;color:#fff;font-size:17px;padding:4px 8px;margin-left:auto}
+@media(max-width:760px){
+  .app{grid-template-columns:1fr}
+  aside{display:none;position:fixed;inset:0;z-index:20;background:#00000066;padding:0}
+  aside.open{display:flex}
+  aside .drawer{width:min(82vw,300px);max-width:300px;height:100%;overflow:auto;padding:18px 14px;box-shadow:6px 0 24px #0005}
+  aside .brand{padding:4px 6px 18px}
+  aside nav a{font-size:14.5px;padding:11px 12px}
+  #close-menu{display:inline-flex;align-items:center;justify-content:center}
+  #menu{display:block}
+}
   dialog{border:0;border-radius:16px;padding:22px;width:min(94vw,420px);box-shadow:0 20px 60px #0005}
 dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
 .acts{display:flex;gap:8px;justify-content:center;margin-top:16px}
@@ -92,6 +102,29 @@ dialog form.row>*{flex:1 1 100%}
 .dgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
 .alert{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 @media(max-width:900px){.dgrid2,.dgrid3{grid-template-columns:1fr}}
+
+/* Thiếu từ câu trả lời sidebar trước — bổ sung lại */
+.side-promo{background:#0004;border-radius:14px;padding:18px;text-align:center;margin-top:16px}
+.side-promo i{font-size:26px;display:block;margin-bottom:8px;color:#ffb347}
+.side-promo b{display:block;font-size:14px}
+.side-promo small{color:#ffffffa8;font-size:11.5px}
+
+/* 2 khối CSS của câu trả lời ngay trước */
+.dhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.dhead-tools{display:flex;align-items:center;gap:10px}
+.proj-filter{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:13.5px;color:#445}
+.bell{position:relative;background:#fff;border:1px solid var(--line);width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#445;cursor:pointer}
+.bell .badge{position:absolute;top:-5px;right:-5px;background:#dc2626;color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+
+@media(max-width:640px){
+  .panel{padding:12px}
+  .panel table{border:0}
+  .panel table tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:4px 0}
+  .panel table th{display:none}
+  .panel table td{display:flex;justify-content:space-between;gap:10px;border:0;padding:8px 12px;font-size:13.5px}
+  .panel table td:before{content:attr(data-label);color:#889;font-weight:500;flex:none}
+  .panel table td:last-child{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -107,15 +140,18 @@ dialog form.row>*{flex:1 1 100%}
 </form>
 <div id="app" class="app" hidden>
   <aside>
-  <div class="brand">
-    <i class="fa-solid fa-chart-line"></i>
-    <div><b>Quản lý kinh doanh</b><small>Kinh doanh thông minh</small></div>
-  </div>
-  <nav></nav>
-  <div class="side-promo">
-    <i class="fa-solid fa-arrow-trend-up"></i>
-    <b>Kinh doanh hiệu quả</b>
-    <small>Phát triển bền vững</small>
+  <div class="drawer">
+    <div class="brand">
+      <i class="fa-solid fa-chart-line"></i>
+      <div><b>Quản lý kinh doanh</b><small>Kinh doanh thông minh</small></div>
+      <button id="close-menu"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <nav></nav>
+    <div class="side-promo">
+      <i class="fa-solid fa-arrow-trend-up"></i>
+      <b>Kinh doanh hiệu quả</b>
+      <small>Phát triển bền vững</small>
+    </div>
   </div>
 </aside>
   <main>
@@ -269,10 +305,10 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
       form.replaceWith(add);
     }
   }
-  table.innerHTML = heads.length ? `<tr>${heads.map((h) => `<th>${h}</th>`).join("")}<th></th></tr>` : "";
+ table.innerHTML = heads.length ? `<tr>${heads.map((h) => `<th>${h}</th>`).join("")}<th></th></tr>` : "";
   rows.forEach(([cells, item]) => {
     const tr = table.insertRow();
-    cells.forEach((c) => (tr.insertCell().textContent = c ?? ""));
+    cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c ?? ""; if (heads[i]) td.dataset.label = heads[i]; });
     const td = tr.insertCell();
     if (String(item.id).startsWith("tmp")) return;
     const button = (icon, label, onclick) => {
@@ -495,6 +531,8 @@ const VIEWS = {
     const sum = (a, k) => a.reduce((s, x) => s + Number(x[k]), 0);
     const owe = (t) => sum(D.debts.filter((d) => d.type === t), "amount");
     const stockValue = D.products.reduce((s, x) => s + x.stock * x.cost, 0);
+    const alertCount = D.products.filter((p) => p.stock < 5).length + D.debts.filter((d) => d.type === "customer").length;
+    const initials = (me.name || "?").trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase();
    const soldOf = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty * o.price, 0);
     const soldQty = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty, 0);
     const el = document.createElement("div");
@@ -506,7 +544,14 @@ const VIEWS = {
       </div>`;
 
     el.innerHTML = `
-     <div class="dhead"><small>Tổng quan tình hình kinh doanh của bạn</small></div>
+   <div class="dhead">
+        <small>Tổng quan tình hình kinh doanh của bạn</small>
+        <div class="dhead-tools">
+          <select class="proj-filter"><option>Tất cả dự án</option></select>
+          <button class="bell" id="bell-btn"><i class="fa-solid fa-bell"></i>${alertCount ? `<span class="badge">${alertCount}</span>` : ""}</button>
+          <div class="avatar" title="${esc(me.name)}">${initials}</div>
+        </div>
+      </div>
       <div class="row" style="margin:12px 0 0">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
         `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
       <div class="kgrid">
@@ -521,9 +566,9 @@ const VIEWS = {
         <div class="panel"><b>Doanh thu &amp; Lợi nhuận theo thời gian</b><div style="height:260px"><canvas id="c-trend"></canvas></div></div>
        <div class="panel"><b>Hiệu quả theo sản phẩm</b><table>
           <tr><th>Sản phẩm</th><th>Giá nhập</th><th>Doanh thu</th><th>Lợi nhuận</th><th>Tồn</th></tr>
-          ${D.products.slice(0, 5).map((pr) => {
+         ${D.products.slice(0, 5).map((pr) => {
             const rev = soldOf(pr.id), cost = soldQty(pr.id) * pr.cost;
-            return `<tr><td>${esc(pr.name)}</td><td>${money(cost)}</td><td>${money(rev)}</td><td>${money(rev - cost)}</td><td>${pr.stock}</td></tr>`;
+            return `<tr><td data-label="Sản phẩm">${esc(pr.name)}</td><td data-label="Giá nhập">${money(cost)}</td><td data-label="Doanh thu">${money(rev)}</td><td data-label="Lợi nhuận">${money(rev - cost)}</td><td data-label="Tồn">${pr.stock}</td></tr>`;
           }).join("")}
         </table></div>
       </div>
@@ -531,16 +576,17 @@ const VIEWS = {
         <div class="panel"><b>Cơ cấu doanh thu</b><div style="height:220px"><canvas id="c-mix"></canvas></div></div>
        <div class="panel"><b>Tình hình hàng hóa</b>
           <div class="row" style="justify-content:space-between;margin:8px 0 10px"><small>Giá trị tồn kho</small><b>${money(stockValue)} đ</b></div>
-          <table>${D.products.map((pr) => `<tr><td>${esc(pr.name)}</td><td style="${pr.stock < 5 ? "color:#dc2626" : ""}">${pr.stock}</td></tr>`).join("")}</table>
+           <table>${D.products.map((pr) => `<tr><td data-label="Sản phẩm">${esc(pr.name)}</td><td data-label="Tồn" style="${pr.stock < 5 ? "color:#dc2626" : ""}">${pr.stock}</td></tr>`).join("")}</table>
         </div>
-        <div class="panel"><b>Cảnh báo &amp; nhắc nhở</b>${
+       <div class="panel" id="alert-panel"><b>Cảnh báo &amp; nhắc nhở</b>${
           D.products.filter((p) => p.stock < 5).slice(0, 4)
             .map((p) => `<div class="alert"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b"></i> ${esc(p.name)} sắp hết hàng (còn ${p.stock})</div>`)
             .join("") || "<small style='color:#889'>Không có cảnh báo</small>"
         }</div>
       </div>`;
 
-    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
+   el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
+    el.querySelector("#bell-btn").onclick = () => el.querySelector("#alert-panel").scrollIntoView({ behavior: "smooth" });
     setTimeout(() => {
       (window.charts || []).forEach((c) => c.destroy());
       const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
@@ -629,6 +675,8 @@ $("#eye").onclick = () => {
 };
 $("#logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("#menu").onclick = () => $("aside").classList.toggle("open");
+$("#close-menu").onclick = () => $("aside").classList.remove("open");
+$("aside").addEventListener("click", (e) => { if (e.target === $("aside")) $("aside").classList.remove("open"); });
 window.onhashchange = render;
 let timer;
 db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, () => {
