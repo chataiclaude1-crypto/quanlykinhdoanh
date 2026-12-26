@@ -74,6 +74,24 @@ dialog form.row>*{flex:1 1 100%}
 .sw span:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .sw input:checked+span{background:var(--accent)}
 .sw input:checked+span:before{transform:translateX(17px)}
+
+.brand{display:flex;gap:10px;align-items:center;padding:4px 10px 22px}
+.brand i{font-size:18px;color:#fff;background:var(--accent);width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.brand b{display:block;color:#fff;font-size:15px}
+.brand small{color:#ffffffa8;font-size:11px}
+
+.dhead h2{margin:0;font-size:22px}
+.dhead small{color:#889}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:4px}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;gap:12px}
+.kicon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.kbody small{color:#889;display:block}
+.kbody b{display:block;font-size:19px;margin:2px 0}
+.kbody span{color:#889;font-size:12px}
+.dgrid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
+.dgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.alert{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+@media(max-width:900px){.dgrid2,.dgrid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -88,7 +106,13 @@ dialog form.row>*{flex:1 1 100%}
   <p class="msg"></p>
 </form>
 <div id="app" class="app" hidden>
-  <aside><h3>Quản lý kinh doanh</h3><nav></nav></aside>
+  <aside>
+  <div class="brand">
+    <i class="fa-solid fa-chart-line"></i>
+    <div><b>Quản lý kinh doanh</b><small>Kinh doanh thông minh</small></div>
+  </div>
+  <nav></nav>
+</aside>
   <main>
     <header>
       <button id="menu" class="ghost"><i class="fa-solid fa-bars"></i></button>
@@ -103,7 +127,7 @@ dialog form.row>*{flex:1 1 100%}
 <script>
 const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D");
 const $ = (s) => document.querySelector(s);
-const TABS = [["tong-quan","Tổng quan","gauge-high"],["ban-hang","Bán hàng","cart-shopping"],["san-pham","Sản phẩm","box"],
+const TABS = [["tong-quan","Tổng quan","gauge-high"],["ban-hang","Đơn bán hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
   ["bao-cao","Báo cáo","chart-column"],["khach-hang","Khách hàng","users"],["nha-cung-cap","Nhà cung cấp","industry"],["cai-dat","Cài đặt","gear"]];
 let D = {}, me = null;
@@ -390,10 +414,10 @@ function settings() {
 
   function addUser() {
     const d = modal(`<h3 style="margin-top:0">Thêm tài khoản</h3>
-      <form class="row" style="flex-direction:column">
-        <input name="name" placeholder="Họ tên" required>
-        <input name="username" placeholder="Tên đăng nhập" required>
-        <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu 6 số" required>
+      <form class="row" style="flex-direction:column" autocomplete="off">
+        <input name="username" placeholder="Tên đăng nhập" autocomplete="off" required>
+        <input name="name" placeholder="Tên hiển thị" autocomplete="off" required>
+        <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="new-password" required>
         <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Thêm</button></div>
       </form>`);
     d.querySelector("[data-x]").onclick = () => d.close();
@@ -444,52 +468,66 @@ function settings() {
 }
 
 const VIEWS = {
-      "tong-quan": () => {
+     /* MỚI */
+  "tong-quan": () => {
     const p = window.period || 1, now = new Date();
     const inP = (y, m) => y === now.getFullYear() && Math.floor((m - 1) / p) === Math.floor(now.getMonth() / p);
     const rep = D.report.filter((r) => inP(...r.month.split("-").map(Number)));
     const sum = (a, k) => a.reduce((s, x) => s + Number(x[k]), 0);
     const owe = (t) => sum(D.debts.filter((d) => d.type === t), "amount");
+    const stockValue = D.products.reduce((s, x) => s + x.stock * x.cost, 0);
+    const soldOf = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty * o.price, 0);
     const el = document.createElement("div");
-    const card = (title, value, icon, a, b) =>
-      `<div class="card" style="background:linear-gradient(135deg,${a},${b})"><i class="fa-solid fa-${icon}"></i>${title}<b>${money(value)}</b></div>`;
-    el.innerHTML = `<div class="row" style="margin-top:12px">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
-        `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
-      <div class="cards">${card("Doanh thu", sum(rep, "revenue"), "arrow-trend-up", "#4763d0", "#7392ee")
-        + card("Lãi/lỗ", sum(rep, "profit"), "piggy-bank", "#14996a", "#4cc596")
-        + card("Tiền đã chi", sum(rep, "cash_out"), "arrow-trend-down", "#dd5d68", "#f08d98")
-        + card("Khách còn nợ", owe("customer"), "hand-holding-dollar", "#dca52f", "#f0c35a")}</div>
-      <div class="panel">Phải trả nhà cung cấp: <b>${money(owe("supplier"))}</b></div>
-      <div class="cards">${["Thu – chi 6 tháng","Doanh thu theo sản phẩm","Doanh thu theo người bán"].map((t) =>
-        `<div class="panel"><b>${t}</b><div style="height:250px"><canvas></canvas></div></div>`).join("")}</div>`;
-    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
-    el.append(screen({ heads: ["Sản phẩm trong kho","Tồn","Giá nhập","Giá trị tồn"],
-      rows: D.products.map((x) => [[x.name, x.stock, money(x.cost), money(x.stock * x.cost)], {}]) }));
 
-    const group = (key) => {
-      const g = {};
-      D.orders.forEach((o) => {
-        const d = new Date(o.created_at);
-        if (o.kind === "purchase" || !inP(d.getFullYear(), d.getMonth() + 1)) return;
-        g[key(o)] = (g[key(o)] || 0) + (o.kind === "sale" ? 1 : -1) * o.qty * o.price;
-      });
-      return { labels: Object.keys(g), datasets: [{ data: Object.values(g),
-        backgroundColor: ["#e0606a","#4265d6","#e0a930","#1fa574","#7a4fa3","#5aa0e0"] }] };
-    };
+    const kcard = (icon, color, title, value, sub) => `
+      <div class="kcard">
+        <div class="kicon" style="background:${color}22;color:${color}"><i class="fa-solid fa-${icon}"></i></div>
+        <div class="kbody"><small>${title}</small><b>${money(value)} đ</b><span>${sub}</span></div>
+      </div>`;
+
+    el.innerHTML = `
+      <div class="dhead"><h2>Dashboard</h2><small>Tổng quan tình hình kinh doanh của bạn</small></div>
+      <div class="row" style="margin:12px 0 0">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
+        `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
+      <div class="kgrid">
+        ${kcard("chart-line","#2563eb","Tổng doanh thu", sum(rep, "revenue"), "Trong kỳ đã chọn")}
+        ${kcard("sack-dollar","#16a34a","Lợi nhuận", sum(rep, "profit"), "Lợi nhuận ròng")}
+        ${kcard("coins","#7c3aed","Tiền đã thu", sum(rep, "cash_in"), "Dòng tiền vào")}
+        ${kcard("box-archive","#f97316","Giá trị tồn kho", stockValue, "Theo giá vốn")}
+        ${kcard("handshake-angle","#dc2626","Khách còn nợ", owe("customer"), D.debts.filter((d) => d.type === "customer").length + " khách hàng")}
+        ${kcard("hand-holding-dollar","#eab308","Phải trả NCC", owe("supplier"), "Nhà cung cấp")}
+      </div>
+      <div class="dgrid2">
+        <div class="panel"><b>Doanh thu &amp; Lợi nhuận theo thời gian</b><div style="height:260px"><canvas id="c-trend"></canvas></div></div>
+        <div class="panel"><b>Hiệu quả theo sản phẩm</b><table>
+          <tr><th>Sản phẩm</th><th>Doanh thu</th><th>Tồn</th></tr>
+          ${D.products.slice(0, 5).map((pr) => `<tr><td>${esc(pr.name)}</td><td>${money(soldOf(pr.id))}</td><td>${pr.stock}</td></tr>`).join("")}
+        </table></div>
+      </div>
+      <div class="dgrid3">
+        <div class="panel"><b>Cơ cấu doanh thu</b><div style="height:220px"><canvas id="c-mix"></canvas></div></div>
+        <div class="panel"><b>Tình hình hàng hóa</b><h3 style="margin:8px 0 0">${money(stockValue)} đ</h3><small>Giá trị tồn kho hiện tại</small></div>
+        <div class="panel"><b>Cảnh báo &amp; nhắc nhở</b>${
+          D.products.filter((p) => p.stock < 5).slice(0, 4)
+            .map((p) => `<div class="alert"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b"></i> ${esc(p.name)} sắp hết hàng (còn ${p.stock})</div>`)
+            .join("") || "<small style='color:#889'>Không có cảnh báo</small>"
+        }</div>
+      </div>`;
+
+    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
     setTimeout(() => {
       (window.charts || []).forEach((c) => c.destroy());
-      const months = [5,4,3,2,1,0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
-      const series = (k) => months.map((d) => D.report.find((r) =>
-        r.month === `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`)?.[k] || 0);
-      const configs = [
-        { type: "bar", data: { labels: months.map((d) => "T" + (d.getMonth() + 1)), datasets: [
-          { label: "Thu", data: series("cash_in"), backgroundColor: "#1fa574" },
-          { label: "Chi", data: series("cash_out"), backgroundColor: "#e0606a" }] } },
-        { type: "doughnut", data: group((o) => D.products.find((x) => x.id === o.product_id)?.name) },
-        { type: "doughnut", data: group((o) => o.seller || "Khác") },
+      const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+      const series = (k) => months.map((d) => D.report.find((r) => r.month === `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`)?.[k] || 0);
+      window.charts = [
+        new Chart($("#c-trend"), { type: "line", data: { labels: months.map((d) => "T" + (d.getMonth() + 1)),
+          datasets: [{ label: "Doanh thu", data: series("revenue"), borderColor: "#2563eb", tension: .35 },
+                     { label: "Lợi nhuận", data: series("profit"), borderColor: "#16a34a", tension: .35 }] },
+          options: { maintainAspectRatio: false, animation: false } }),
+        new Chart($("#c-mix"), { type: "doughnut", data: { labels: D.products.map((pr) => pr.name),
+          datasets: [{ data: D.products.map((pr) => soldOf(pr.id)), backgroundColor: ["#2563eb","#f97316","#16a34a","#7c3aed","#dc2626","#eab308"] }] },
+          options: { maintainAspectRatio: false, animation: false } }),
       ];
-      window.charts = [...el.querySelectorAll("canvas")].map((c, i) =>
-        new Chart(c, { ...configs[i], options: { maintainAspectRatio: false, animation: false } }));
     });
     return el;
   },
