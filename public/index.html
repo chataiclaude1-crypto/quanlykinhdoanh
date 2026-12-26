@@ -32,7 +32,7 @@ header{display:flex;gap:12px;align-items:center}header h2{flex:1;margin:0}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
 td button{padding:5px 10px;margin-right:4px}
 #menu{display:none}
-@media(max-width:760px){.app{grid-template-columns:1fr}aside{display:none;position:fixed;inset:0 30% 0 0;z-index:5;overflow:auto}aside.open{display:block}#menu{display:block}}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{display:none;position:fixed;inset:0 30% 0 0;z-index:5;overflow:auto}aside.open{display:flex}#menu{display:block}}
   dialog{border:0;border-radius:16px;padding:22px;width:min(94vw,420px);box-shadow:0 20px 60px #0005}
 dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
 .acts{display:flex;gap:8px;justify-content:center;margin-top:16px}
@@ -112,6 +112,11 @@ dialog form.row>*{flex:1 1 100%}
     <div><b>Quản lý kinh doanh</b><small>Kinh doanh thông minh</small></div>
   </div>
   <nav></nav>
+  <div class="side-promo">
+    <i class="fa-solid fa-arrow-trend-up"></i>
+    <b>Kinh doanh hiệu quả</b>
+    <small>Phát triển bền vững</small>
+  </div>
 </aside>
   <main>
     <header>
@@ -127,7 +132,7 @@ dialog form.row>*{flex:1 1 100%}
 <script>
 const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D");
 const $ = (s) => document.querySelector(s);
-const TABS = [["tong-quan","Tổng quan","gauge-high"],["ban-hang","Đơn bán hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
+const TABS = [["tong-quan","Dashboard","gauge-high"],["ban-hang","Đơn bán hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
   ["bao-cao","Báo cáo","chart-column"],["khach-hang","Khách hàng","users"],["nha-cung-cap","Nhà cung cấp","industry"],["cai-dat","Cài đặt","gear"]];
 let D = {}, me = null;
@@ -209,7 +214,7 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
   box.className = "panel";
   box.innerHTML = `<form class="row"></form><table></table>`;
   const form = box.querySelector("form"), table = box.querySelector("table");
-  let current = null;
+ let current = null, openForm = () => {};
     const act = async (fn, retry) => {
     try { const job = fn(); render(); await job; }
     catch (e) {
@@ -226,7 +231,8 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
       if (type === "checkbox") return `<label><input type="checkbox" name="${n}"> ${label}</label>`;
       if (MONEY.includes(n)) return `<input name="${n}" data-money inputmode="numeric" placeholder="${label}" ${req}>`;
       if (type === "date") return `<input name="${n}" data-date inputmode="none" autocomplete="off" placeholder="${label}" required>`;
-      if (n === "buyer") return `<input name="buyer" list="buyers" placeholder="${label}" required><datalist id="buyers">${D.customers.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist>`;
+       if (n === "buyer") return `<input name="buyer" list="buyers" placeholder="${label}" required><datalist id="buyers">${D.customers.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist>`;
+      if (n === "product_name") return `<input name="product_name" list="products-list" placeholder="${label}" required><datalist id="products-list">${D.products.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
       return `<input name="${n}" type="${type}" placeholder="${label}" ${type === "number" ? 'step="any" min="0"' : ""} ${req}>`;
     }).join("") + `<button><i class="fa-solid fa-plus"></i> <span>Thêm</span></button><button type="reset" class="ghost">Làm mới</button>`;
     // Gõ 450 tự thành 450.000
@@ -239,8 +245,8 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
     form.querySelectorAll("[data-date]").forEach((i) => { i.onclick = () => pickDate(i); i.onkeydown = (e) => e.key !== "Tab" && (e.preventDefault(), pickDate(i)); });
     form.addEventListener("input", () => form.classList.add("dirty"));
     form.onreset = () => { current = null; form.classList.remove("dirty"); form.querySelector("span").textContent = "Thêm"; };
-        const openForm = () => {
-      const d = modal(`<h3 style="margin-top:0">Thêm phiếu</h3>`);
+       openForm = () => {
+      const d = modal(`<h3 style="margin-top:0">${current ? "Sửa phiếu" : "Thêm phiếu"}</h3>`);
       d.append(form);
       const close = document.createElement("button");
       close.type = "button"; close.className = "ghost"; close.textContent = "Đóng";
@@ -281,8 +287,9 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
         if (f) f.type === "checkbox" ? (f.checked = v) : (f.value = MONEY.includes(k) && v != null ? money(v) : v ?? "");
       });
       form.classList.add("dirty");
-      form.querySelector("span").textContent = "Cập nhật";
-      form.scrollIntoView();
+      const span = form.querySelector("span");
+      if (span) span.textContent = "Cập nhật";
+      popup ? openForm() : form.scrollIntoView();
     });
     if (del && can("xoa") && !item.order_id) button("trash", "Xóa", async () => (await ask("Xóa dòng này?", true)) && act(() => del(item)));
   });
@@ -312,32 +319,44 @@ function trade(buy) {
   const data = D.orders.filter((o) => (o.kind === "purchase") === buy);
   return screen({ popup: true,
     fields: [...(buy ? [] : [["kind","Loại","select",[["sale","Bán hàng"],["sale_return","Khách trả"]]]]),
-      ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")],
-      ...(buy ? [] : [["buyer","Người mua"], ["seller","Người bán","select",[["","Người bán"], ...["Tân","Pháp","Linh","Tuấn"].map((n) => [n, n])]]]),
+      buy ? ["product_name","Tên sản phẩm (gõ mới hoặc chọn có sẵn)"] : ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")],
+      ...(buy ? [] : [["buyer","Người mua"], ["buyer_phone","SĐT người mua (không bắt buộc)","tel"], ["seller","Người bán","select",[["","Người bán"], ...["Tân","Pháp","Linh","Tuấn"].map((n) => [n, n])]]]),
       ["qty","Số lượng","number",true],
       ["price", buy ? "Giá nhập" : "Giá bán","number",buy],
       ["paid", buy ? "Đã trả (trống = chưa trả)" : "Đã trả (trống = chưa trả)","number"],
       buy ? ["supplier_id","NCC","select",list("suppliers","Nhà cung cấp")] : ["delivery_date","Ngày giao","date"]],
-    save: (v) => {
+    save: async (v) => {
       for (const k in v) if (v[k] === "") delete v[k];
-      if (!v.product_id) throw new Error("Hãy chọn sản phẩm");
-      if (buy) v.kind = "purchase";
-      else {
+      if (buy) {
+        if (!v.product_name) throw new Error("Hãy nhập hoặc chọn sản phẩm");
+        const name = v.product_name.trim();
+        let p = D.products.find((x) => x.name.toLowerCase() === name.toLowerCase());
+        if (!p) {
+          p = await run(db.from("products").insert({ name, price: v.price || 0, cost: v.price || 0, stock: 0 }).select().single());
+          D.products.unshift(p);
+        }
+        v.product_id = p.id;
+        delete v.product_name;
+        v.kind = "purchase";
+      } else {
+        if (!v.product_id) throw new Error("Hãy chọn sản phẩm");
         if (!v.seller) throw new Error("Hãy chọn người bán");
         v.delivery_date = v.delivery_date.split("/").reverse().join("-");
       }
-      v.price ??= D.products.find((p) => p.id === v.product_id).price;
+      v.price ??= D.products.find((p) => p.id === v.product_id)?.price;
       v.paid ??= 0;
       D.orders.unshift({ ...temp(), ...v });
       return run(db.from("orders").insert(v));
     },
     heads: buy ? ["Ngày","Sản phẩm","SL","Giá nhập","Thành tiền","Đã trả"]
-      : ["STT","Người bán","Người mua","Sản phẩm","Số lượng","Giá bán","Ngày giao","Thành tiền","Đã trả","Còn lại"],
+      : ["STT","Người bán","Người mua","SĐT","Sản phẩm","Số lượng","Giá bán","Ngày giao","Thành tiền","Đã trả","Còn lại"],
     rows: data.map((o, i) => [buy
       ? [day(o.created_at), product(o.product_id), o.qty, money(o.price), money(o.qty * o.price), money(o.paid)]
-      : [i + 1, o.seller, o.buyer || D.customers.find((c) => c.id === o.customer_id)?.name,
+      : [i + 1, o.seller, o.buyer || D.customers.find((c) => c.id === o.customer_id)?.name, o.buyer_phone || "",
          product(o.product_id) + (o.kind === "sale_return" ? " (trả)" : ""), o.qty, money(o.price),
          o.delivery_date ? day(o.delivery_date) : "", money(o.qty * o.price), money(o.paid), money(o.qty * o.price - o.paid)], o]),
+    edit: (o) => ({ ...o, product_name: buy ? D.products.find((p) => p.id === o.product_id)?.name : undefined,
+      delivery_date: o.delivery_date ? day(o.delivery_date) : "" }),
     del: (o) => drop("orders", o),
   });
 }
@@ -476,7 +495,8 @@ const VIEWS = {
     const sum = (a, k) => a.reduce((s, x) => s + Number(x[k]), 0);
     const owe = (t) => sum(D.debts.filter((d) => d.type === t), "amount");
     const stockValue = D.products.reduce((s, x) => s + x.stock * x.cost, 0);
-    const soldOf = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty * o.price, 0);
+   const soldOf = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty * o.price, 0);
+    const soldQty = (pid) => D.orders.filter((o) => o.product_id === pid && o.kind !== "purchase").reduce((s, o) => s + o.qty, 0);
     const el = document.createElement("div");
 
     const kcard = (icon, color, title, value, sub) => `
@@ -486,7 +506,7 @@ const VIEWS = {
       </div>`;
 
     el.innerHTML = `
-      <div class="dhead"><h2>Dashboard</h2><small>Tổng quan tình hình kinh doanh của bạn</small></div>
+     <div class="dhead"><small>Tổng quan tình hình kinh doanh của bạn</small></div>
       <div class="row" style="margin:12px 0 0">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
         `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
       <div class="kgrid">
@@ -499,14 +519,20 @@ const VIEWS = {
       </div>
       <div class="dgrid2">
         <div class="panel"><b>Doanh thu &amp; Lợi nhuận theo thời gian</b><div style="height:260px"><canvas id="c-trend"></canvas></div></div>
-        <div class="panel"><b>Hiệu quả theo sản phẩm</b><table>
-          <tr><th>Sản phẩm</th><th>Doanh thu</th><th>Tồn</th></tr>
-          ${D.products.slice(0, 5).map((pr) => `<tr><td>${esc(pr.name)}</td><td>${money(soldOf(pr.id))}</td><td>${pr.stock}</td></tr>`).join("")}
+       <div class="panel"><b>Hiệu quả theo sản phẩm</b><table>
+          <tr><th>Sản phẩm</th><th>Giá nhập</th><th>Doanh thu</th><th>Lợi nhuận</th><th>Tồn</th></tr>
+          ${D.products.slice(0, 5).map((pr) => {
+            const rev = soldOf(pr.id), cost = soldQty(pr.id) * pr.cost;
+            return `<tr><td>${esc(pr.name)}</td><td>${money(cost)}</td><td>${money(rev)}</td><td>${money(rev - cost)}</td><td>${pr.stock}</td></tr>`;
+          }).join("")}
         </table></div>
       </div>
       <div class="dgrid3">
         <div class="panel"><b>Cơ cấu doanh thu</b><div style="height:220px"><canvas id="c-mix"></canvas></div></div>
-        <div class="panel"><b>Tình hình hàng hóa</b><h3 style="margin:8px 0 0">${money(stockValue)} đ</h3><small>Giá trị tồn kho hiện tại</small></div>
+       <div class="panel"><b>Tình hình hàng hóa</b>
+          <div class="row" style="justify-content:space-between;margin:8px 0 10px"><small>Giá trị tồn kho</small><b>${money(stockValue)} đ</b></div>
+          <table>${D.products.map((pr) => `<tr><td>${esc(pr.name)}</td><td style="${pr.stock < 5 ? "color:#dc2626" : ""}">${pr.stock}</td></tr>`).join("")}</table>
+        </div>
         <div class="panel"><b>Cảnh báo &amp; nhắc nhở</b>${
           D.products.filter((p) => p.stock < 5).slice(0, 4)
             .map((p) => `<div class="alert"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b"></i> ${esc(p.name)} sắp hết hàng (còn ${p.stock})</div>`)
