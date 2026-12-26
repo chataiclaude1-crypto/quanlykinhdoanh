@@ -41,6 +41,14 @@ dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
 .cal button{background:#fff;color:#14262b;padding:4px 0;line-height:1.2}
 .cal button small{display:block;font-size:10px;color:#777}
 .cal button.on{background:var(--accent);color:#fff}.cal button.on small{color:#fff}
+body{background:#f3f6fd;color:#1c2759}
+aside{background:linear-gradient(180deg,var(--side),#1d2766)!important}
+.panel{border:0;border-radius:16px;box-shadow:0 4px 18px #3644a814}
+button,input,select{border-radius:10px}
+dialog form.row>*{flex:1 1 100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.card{color:#fff;border-radius:16px;padding:18px;box-shadow:0 8px 20px #3644a826}
+.card b{display:block;font-size:26px}.card i{float:right;font-size:22px;opacity:.8}
 </style>
 </head>
 <body>
@@ -65,6 +73,7 @@ dialog::backdrop{background:#0b1f2399;backdrop-filter:blur(3px)}
     <div id="view"></div>
   </main>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D");
@@ -72,7 +81,7 @@ const $ = (s) => document.querySelector(s);
 const TABS = [["tong-quan","Tổng quan","gauge-high"],["ban-hang","Bán hàng","cart-shopping"],["san-pham","Sản phẩm","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
   ["bao-cao","Báo cáo","chart-column"],["khach-hang","Khách hàng","users"],["nha-cung-cap","Nhà cung cấp","industry"],["cai-dat","Cài đặt","gear"]];
-const THEMES = { "Xanh ngọc":["#0f3d43","#0d7c72"], "Xanh dương":["#10275c","#1d5fd6"], "Tím":["#2e1f5e","#6a45d1"], "Cam":["#4a2410","#d35400"], "Đen":["#1c1f24","#444b57"] };
+const THEMES = { "Chàm":["#3644a8","#3b4cc0"], "Xanh ngọc":["#0f3d43","#0d7c72"], "Tím":["#4a2f8f","#6a45d1"], "Cam":["#8a3f12","#d35400"], "Đen":["#2a2f3a","#444b57"] };
 let D = {}, me = null;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -83,7 +92,7 @@ const run = async (q) => { const { data, error } = await q; if (error) throw err
 const users = async (body) => { const r = await run(db.functions.invoke("users", { body })); if (r.error) throw new Error(r.error); };
 
 function theme(name) {
-  const [side, accent] = THEMES[name] || THEMES["Xanh ngọc"];
+  const [side, accent] = THEMES[name] || THEMES["Chàm"];
   document.documentElement.style.setProperty("--side", side);
   document.documentElement.style.setProperty("--accent", accent);
   localStorage.setItem("theme", name);
@@ -154,15 +163,18 @@ function pickDate(input) {
 
 // ===== Form + bảng =====
 const MONEY = ["price", "cost", "paid", "amount"];
-function screen({ fields, save, heads = [], rows = [], edit, del }) {
+function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
   const box = document.createElement("div");
   box.className = "panel";
   box.innerHTML = `<form class="row"></form><table></table>`;
   const form = box.querySelector("form"), table = box.querySelector("table");
   let current = null;
-  const act = async (fn) => {
+    const act = async (fn, retry) => {
     try { const job = fn(); render(); await job; }
-    catch (e) { ask(e.code === "23503" ? "Dữ liệu đã có giao dịch, không xóa được" : "Lỗi: " + e.message); }
+    catch (e) {
+      await ask(e.code === "23503" ? "Dữ liệu đã có giao dịch, không xóa được" : "Lỗi: " + e.message);
+      retry?.();
+    }
     await load();
     if (!$("#view .dirty")) render();
   };
@@ -186,13 +198,29 @@ function screen({ fields, save, heads = [], rows = [], edit, del }) {
     form.querySelectorAll("[data-date]").forEach((i) => { i.onclick = () => pickDate(i); i.onkeydown = (e) => e.key !== "Tab" && (e.preventDefault(), pickDate(i)); });
     form.addEventListener("input", () => form.classList.add("dirty"));
     form.onreset = () => { current = null; form.classList.remove("dirty"); form.querySelector("span").textContent = "Thêm"; };
+        const openForm = () => {
+      const d = modal(`<h3 style="margin-top:0">Thêm phiếu</h3>`);
+      d.append(form);
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "ghost"; close.textContent = "Đóng";
+      close.onclick = () => d.close();
+      d.append(close);
+    };
     form.onsubmit = (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form));
       MONEY.forEach((k) => v[k] && (v[k] = +v[k].replace(/\./g, "")));
       form.classList.remove("dirty");
-      act(() => save(v, current));
+      if (popup) form.closest("dialog").close();
+      act(() => save(v, current), popup && openForm);
     };
+    if (popup) {
+      form.querySelectorAll("[name=product_id],[name=seller],[name=supplier_id]").forEach((s) => (s.required = true));
+      const add = document.createElement("button");
+      add.innerHTML = `<i class="fa-solid fa-plus"></i> Thêm phiếu`;
+      add.onclick = openForm;
+      form.replaceWith(add);
+    }
   }
   table.innerHTML = heads.length ? `<tr>${heads.map((h) => `<th>${h}</th>`).join("")}<th></th></tr>` : "";
   rows.forEach(([cells, item]) => {
@@ -241,13 +269,13 @@ function trade(buy) {
   const list = (t, first) => [["", first], ...D[t].map((r) => [r.id, r.name])];
   const product = (id) => D.products.find((p) => p.id === id)?.name;
   const data = D.orders.filter((o) => (o.kind === "purchase") === buy);
-  return screen({
+  return screen({ popup: true,
     fields: [...(buy ? [] : [["kind","Loại","select",[["sale","Bán hàng"],["sale_return","Khách trả"]]]]),
       ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")],
       ...(buy ? [] : [["buyer","Người mua"], ["seller","Người bán","select",[["","Người bán"], ...["Tân","Pháp","Linh","Tuấn"].map((n) => [n, n])]]]),
       ["qty","Số lượng","number",true],
       ["price", buy ? "Giá nhập" : "Giá bán","number",buy],
-      ["paid", buy ? "Đã trả (trống = đủ)" : "Đã trả (trống = chưa trả)","number"],
+      ["paid", buy ? "Đã trả (trống = chưa trả)" : "Đã trả (trống = chưa trả)","number"],
       buy ? ["supplier_id","NCC","select",list("suppliers","Nhà cung cấp")] : ["delivery_date","Ngày giao","date"]],
     save: (v) => {
       for (const k in v) if (v[k] === "") delete v[k];
@@ -258,7 +286,7 @@ function trade(buy) {
         v.delivery_date = v.delivery_date.split("/").reverse().join("-");
       }
       v.price ??= D.products.find((p) => p.id === v.product_id).price;
-      v.paid ??= buy ? v.qty * v.price : 0;
+      v.paid ??= 0;
       D.orders.unshift({ ...temp(), ...v });
       return run(db.from("orders").insert(v));
     },
@@ -294,14 +322,53 @@ function settings() {
 }
 
 const VIEWS = {
-    "tong-quan": () => {
-    const m = [...D.report].sort((a, b) => b.month.localeCompare(a.month))[0] || {};
+      "tong-quan": () => {
+    const p = window.period || 1, now = new Date();
+    const inP = (y, m) => y === now.getFullYear() && Math.floor((m - 1) / p) === Math.floor(now.getMonth() / p);
+    const rep = D.report.filter((r) => inP(...r.month.split("-").map(Number)));
+    const sum = (a, k) => a.reduce((s, x) => s + Number(x[k]), 0);
+    const owe = (t) => sum(D.debts.filter((d) => d.type === t), "amount");
     const el = document.createElement("div");
-    el.append(
-      screen({ heads: ["Chỉ số","Giá trị"], rows: [["Doanh thu tháng " + (m.month || ""), money(m.revenue)], ["Lãi/lỗ", money(m.profit)],
-        ["Phải thu", money(D.debts.filter((d) => d.type === "customer").reduce((s, d) => s + d.amount, 0))]].map((r) => [r, {}]) }),
-      screen({ heads: ["Sản phẩm trong kho","Số lượng tồn","Giá nhập","Giá trị tồn"],
-        rows: D.products.map((p) => [[p.name, p.stock, money(p.cost), money(p.stock * p.cost)], {}]) }));
+    const card = (title, value, icon, a, b) =>
+      `<div class="card" style="background:linear-gradient(135deg,${a},${b})"><i class="fa-solid fa-${icon}"></i>${title}<b>${money(value)}</b></div>`;
+    el.innerHTML = `<div class="row" style="margin-top:12px">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
+        `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
+      <div class="cards">${card("Doanh thu", sum(rep, "revenue"), "arrow-trend-up", "#4763d0", "#7392ee")
+        + card("Lãi/lỗ", sum(rep, "profit"), "piggy-bank", "#14996a", "#4cc596")
+        + card("Tiền đã chi", sum(rep, "cash_out"), "arrow-trend-down", "#dd5d68", "#f08d98")
+        + card("Khách còn nợ", owe("customer"), "hand-holding-dollar", "#dca52f", "#f0c35a")}</div>
+      <div class="panel">Phải trả nhà cung cấp: <b>${money(owe("supplier"))}</b></div>
+      <div class="cards">${["Thu – chi 6 tháng","Doanh thu theo sản phẩm","Doanh thu theo người bán"].map((t) =>
+        `<div class="panel"><b>${t}</b><div style="height:250px"><canvas></canvas></div></div>`).join("")}</div>`;
+    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
+    el.append(screen({ heads: ["Sản phẩm trong kho","Tồn","Giá nhập","Giá trị tồn"],
+      rows: D.products.map((x) => [[x.name, x.stock, money(x.cost), money(x.stock * x.cost)], {}]) }));
+
+    const group = (key) => {
+      const g = {};
+      D.orders.forEach((o) => {
+        const d = new Date(o.created_at);
+        if (o.kind === "purchase" || !inP(d.getFullYear(), d.getMonth() + 1)) return;
+        g[key(o)] = (g[key(o)] || 0) + (o.kind === "sale" ? 1 : -1) * o.qty * o.price;
+      });
+      return { labels: Object.keys(g), datasets: [{ data: Object.values(g),
+        backgroundColor: ["#e0606a","#4265d6","#e0a930","#1fa574","#7a4fa3","#5aa0e0"] }] };
+    };
+    setTimeout(() => {
+      (window.charts || []).forEach((c) => c.destroy());
+      const months = [5,4,3,2,1,0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+      const series = (k) => months.map((d) => D.report.find((r) =>
+        r.month === `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`)?.[k] || 0);
+      const configs = [
+        { type: "bar", data: { labels: months.map((d) => "T" + (d.getMonth() + 1)), datasets: [
+          { label: "Thu", data: series("cash_in"), backgroundColor: "#1fa574" },
+          { label: "Chi", data: series("cash_out"), backgroundColor: "#e0606a" }] } },
+        { type: "doughnut", data: group((o) => D.products.find((x) => x.id === o.product_id)?.name) },
+        { type: "doughnut", data: group((o) => o.seller || "Khác") },
+      ];
+      window.charts = [...el.querySelectorAll("canvas")].map((c, i) =>
+        new Chart(c, { ...configs[i], options: { maintainAspectRatio: false, animation: false } }));
+    });
     return el;
   },
   "ban-hang": () => trade(false),
@@ -319,8 +386,9 @@ const VIEWS = {
       const [type, id] = v.who.split(":");
       return run(db.from("cash").insert({ type: type === "customer" ? "thu" : "chi", [type + "_id"]: id, amount: v.amount, note: "Thanh toán công nợ" }));
     },
-    heads: ["Đối tượng","Loại","Còn nợ"],
-    rows: D.debts.map((d) => [[d.name, d.type === "customer" ? "Phải thu" : "Phải trả", money(d.amount)], {}]),
+    heads: ["Đối tượng","Số điện thoại","Loại","Còn nợ"],
+    rows: D.debts.map((d) => [[d.name, D[d.type + "s"].find((x) => x.id === d.id)?.phone || "Chưa có",
+      d.type === "customer" ? "Phải thu" : "Phải trả", money(d.amount)], {}]),
   }),
   "bao-cao": () => screen({ heads: ["Tháng","Doanh thu","Giá vốn","Lãi/lỗ","Thu","Chi"],
     rows: D.report.map((r) => [[r.month, ...[r.revenue, r.cogs, r.profit, r.cash_in, r.cash_out].map(money)], {}]) }),
