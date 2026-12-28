@@ -1610,5 +1610,228 @@ $("#logout").onclick = async () => {
 };
 })();
 </script>
+<style>
+.ph h1{margin:0;font-size:24px}.ph h1 i{color:#3b6ef5;margin-right:10px}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.fbar label{font-size:11.5px;color:#667399;display:grid}.fbar .pq{flex:1;min-width:200px}
+.fbar .sp{margin-left:auto}
+.stt{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+.stt button,.pg button{background:#fff;color:#14215a;border:1px solid #e6ebf7;white-space:nowrap}
+.stt button.on,.pg button.on{background:#3b6ef5;color:#fff}
+.pg{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pg button{padding:5px 11px;margin-left:4px}
+.kv b{display:block;font-size:21px;margin-top:8px}
+dialog.wide{width:min(94vw,640px)}
+.menu{display:grid}.menu button{background:#fff;color:#14215a;text-align:left;border:0;border-bottom:1px solid #eef1f9;border-radius:0}
+.menu i{width:28px;color:#3b6ef5}.menu .red,.menu .red i{color:#d93c43}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#edf3ff;border-radius:12px;padding:14px;margin-bottom:12px}
+.info small{display:block;color:#667399}
+</style>
+
+<script>
+(() => {
+const ui = {};
+const vnd = (n) => money(n) + " ₫";
+const total = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
+const prod = (id) => D.products.find((p) => p.id === id);
+const pname = (o) => prod(o.product_id)?.name || "";
+const buyer = (o) => o.buyer || D.customers.find((c) => c.id === o.customer_id)?.name || "Khách lẻ";
+const pill = (t, c) => `<span class="pill ${c}">${t}</span>`;
+const inTime = (d, v) => {
+  const x = new Date(d), n = new Date();
+  if (v === "today") return x.toDateString() === n.toDateString();
+  const m = new Date(n.getFullYear(), n.getMonth() - (v === "last" ? 1 : 0), 1);
+  return x.getMonth() === m.getMonth() && x.getFullYear() === m.getFullYear();
+};
+const TIME = ["Thời gian", [["today","Hôm nay"],["month","Tháng này"],["last","Tháng trước"]], (r, v) => inTime(r.created_at, v)];
+const TONES = [["#3b6ef5","#edf3ff","#d5e2ff"],["#f29100","#fff7e8","#ffe6bd"],["#1fae64","#eafaf1","#cdf0dc"],["#8b5cf6","#f4efff","#e3d6ff"]];
+
+// Khung trang dùng chung, tái sử dụng nút Thêm / Sửa / Xóa của bảng cũ
+function page(key, c) {
+  const s = (ui[key] ||= { q: "", f: {}, tab: 0, page: 1 });
+  const oldRows = c.old?.querySelector("table").rows;
+  const addBtn = c.old && [...c.old.querySelectorAll(":scope>button")].find((b) => b.textContent.includes("Thêm"));
+  const inline = c.old?.querySelector(":scope>form");
+  const btn = (item, title) => oldRows?.[c.items.indexOf(item) + 1]?.querySelector(`button[title="${title}"]`);
+  const el = document.createElement("div");
+  el.className = "dx";
+  el.innerHTML = `<div class="ph"><h1><i class="fa-solid fa-${c.icon}"></i>${c.title}</h1><span class="mut">${c.sub}</span></div>
+    ${c.cards.map(([t, v], i) => { const [a, b, d] = TONES[i % 4]; return `<div class="dc k kv" style="--c:${a};--bg:${b};--bd:${d}"><span class="mut">${t}</span><b>${v}</b></div>`; }).join("")}
+    <div class="dc fbar"><input class="pq" placeholder="Tìm kiếm..." value="${esc(s.q)}">
+      ${(c.filters || []).map(([label, opts], i) => `<label>${label}<select data-f="${i}"><option value="">Tất cả</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${s.f[i] === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`).join("")}
+      <button class="ghost" data-reset><i class="fa-solid fa-rotate"></i> Đặt lại</button>
+      <button class="ghost sp" data-csv><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+      ${addBtn ? `<button data-add><i class="fa-solid fa-plus"></i> ${c.add}</button>` : ""}</div>
+    <div class="dc"><div class="stt"></div><table></table><div class="pg"></div></div>`;
+  if (inline) { const card = document.createElement("div"); card.className = "dc"; card.append(inline); el.querySelector(".fbar").before(card); }
+  const table = el.querySelector("table");
+  const actions = c.actions || ((r) => [["pen","Sửa"],["trash","Xóa"]].filter(([, t]) => btn(r, t)).map(([i, t]) => [i, t, () => btn(r, t).click()]));
+  let shown = [];
+  const draw = () => {
+    const base = c.items.filter((r) => (c.filters || []).every(([, , test], i) => !s.f[i] || test(r, s.f[i])) &&
+      c.cols.map(([, f]) => f(r)).join(" ").replace(/<[^>]+>/g, "").toLowerCase().includes(s.q.toLowerCase()));
+    shown = s.tab ? base.filter(c.tabs[s.tab][1]) : base;
+    el.querySelector(".stt").innerHTML = (c.tabs || []).map(([n, f], i) => `<button data-t="${i}" class="${i === s.tab ? "on" : ""}">${n} (${f ? base.filter(f).length : base.length})</button>`).join("");
+    const pages = Math.max(1, Math.ceil(shown.length / 10));
+    s.page = Math.min(s.page, pages);
+    const start = (s.page - 1) * 10, list = shown.slice(start, start + 10);
+    table.innerHTML = `<tr><th>#</th>${c.cols.map(([h]) => `<th>${h}</th>`).join("")}<th>Thao tác</th></tr>` +
+      (list.map((r, i) => `<tr><td>${start + i + 1}</td>${c.cols.map(([, f, cls]) => `<td class="${cls || ""}">${f(r)}</td>`).join("")}<td></td></tr>`).join("") ||
+        `<tr><td colspan="${c.cols.length + 2}">Chưa có dữ liệu</td></tr>`);
+    list.forEach((r, i) => actions(r).forEach(([icon, title, fn]) => {
+      const b = document.createElement("button");
+      b.title = title; b.innerHTML = `<i class="fa-solid fa-${icon}"></i>`; b.onclick = fn;
+      table.rows[i + 1].lastElementChild.append(b, " ");
+    }));
+    el.querySelector(".pg").innerHTML = `<span class="mut">Hiển thị ${list.length ? start + 1 : 0} – ${start + list.length} / ${shown.length}</span>
+      <span>${Array.from({ length: pages }, (_, i) => i + 1).filter((n) => Math.abs(n - s.page) < 3).map((n) => `<button data-p="${n}" class="${n === s.page ? "on" : ""}">${n}</button>`).join("")}</span>`;
+    el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { s.tab = +b.dataset.t; s.page = 1; draw(); }));
+    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { s.page = +b.dataset.p; draw(); }));
+  };
+  el.querySelector(".pq").oninput = (e) => { s.q = e.target.value; s.page = 1; draw(); };
+  el.querySelectorAll("[data-f]").forEach((x) => (x.onchange = () => { s.f[x.dataset.f] = x.value; s.page = 1; draw(); }));
+  el.querySelector("[data-reset]").onclick = () => { delete ui[key]; render(); };
+  el.querySelector("[data-add]")?.addEventListener("click", () => addBtn.click());
+  el.querySelector("[data-csv]").onclick = () => {
+    const clean = (h) => { const d = document.createElement("div"); d.innerHTML = h; let t = d.textContent; if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+    const csv = [c.cols.map(([h]) => clean(h)), ...shown.map((r) => c.cols.map(([, f]) => clean(f(r))))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = key + ".csv"; a.click();
+  };
+  draw();
+  return el;
+}
+
+// ===== Đơn hàng =====
+const state = (o) => o.delivered ? "done" : o.shipping ? "ship" : "wait";
+const STATE = { wait: ["Chưa giao","b"], ship: ["Đang giao","o"], done: ["Đã giao","g"] };
+let codes = {};
+const code = (o) => codes[o.id] || "DH-mới";
+
+async function saveOrder(o, v) {
+  try { await run(db.from("orders").update(v).eq("id", o.id).select().single()); await load(); render(); }
+  catch (e) { ask("Lỗi: " + e.message); }
+}
+function popup(title, html) {
+  const d = modal(`<h3 style="margin-top:0">${title}</h3>${html}<form method="dialog" class="acts"><button class="ghost">Đóng</button></form>`);
+  d.className = "wide";
+  return d;
+}
+const detailHtml = (o) => `<div class="info">${[["Mã đơn", code(o)], ["Khách hàng", buyer(o)], ["Số điện thoại", o.buyer_phone || "—"], ["Người bán", o.seller || "—"],
+  ["Ngày đặt", day(o.created_at)], ["Ngày giao", o.delivery_date ? day(o.delivery_date) : "—"]].map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("")}</div>
+  <table style="width:100%"><tr><th>Sản phẩm</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr><tr><td>${esc(pname(o))}</td><td>${o.qty}</td><td>${vnd(o.price)}</td><td>${vnd(o.qty * o.price)}</td></tr></table>
+  <div class="info" style="margin-top:12px"><div><small>Tổng tiền</small><b>${vnd(o.qty * o.price)}</b></div><div><small>Đã thanh toán</small><b>${vnd(o.paid)}</b></div>
+  <div><small>Còn nợ</small><b>${vnd(o.qty * o.price - o.paid)}</b></div><div><small>Ghi chú</small><b>${esc(o.note || "—")}</b></div></div>`;
+const detail = (o) => popup("Chi tiết đơn hàng", detailHtml(o));
+
+function delivery(o) {
+  const d = popup("Cập nhật giao hàng", `<div class="menu">${Object.entries(STATE).map(([k, [t]]) => `<button data-s="${k}">${t}${state(o) === k ? " ✓" : ""}</button>`).join("")}</div>`);
+  d.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { d.close(); saveOrder(o, { delivered: b.dataset.s === "done", shipping: b.dataset.s === "ship" }); }));
+}
+function payment(o) {
+  const d = popup("Cập nhật thanh toán", `<form class="row" data-pay><span class="mut">Tổng đơn ${vnd(o.qty * o.price)}. Nhập tổng số tiền khách đã trả.</span>
+    <input type="number" min="0" max="${o.qty * o.price}" value="${o.paid}" required><button>Lưu</button></form>`);
+  d.querySelector("[data-pay]").onsubmit = (e) => { e.preventDefault(); const paid = +e.target.querySelector("input").value; d.close(); saveOrder(o, { paid }); };
+}
+function note(o) {
+  const d = popup("Ghi chú đơn hàng", `<form class="row" data-note><input value="${esc(o.note || "")}" style="flex:1"><button>Lưu</button></form>`);
+  d.querySelector("[data-note]").onsubmit = (e) => { e.preventDefault(); const v = e.target.querySelector("input").value; d.close(); saveOrder(o, { note: v }); };
+}
+function printBill(o) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;width:0;height:0;border:0";
+  f.srcdoc = `<meta charset="utf-8"><style>body{font:14px system-ui;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px}.info div{margin:4px 0}small{margin-right:8px}</style><h2>HÓA ĐƠN BÁN HÀNG</h2>${detailHtml(o)}`;
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+  document.body.append(f);
+}
+async function copyOrder(o) {
+  const d = popup("Sao chép đơn hàng", `<p>Tạo đơn mới giống ${code(o)}, chưa giao và chưa thanh toán?</p><button data-ok>Tạo đơn</button>`);
+  d.querySelector("[data-ok]").onclick = async () => {
+    d.close();
+    const { product_id, qty, price, seller, buyer, buyer_phone, customer_id, delivery_date, note } = o;
+    try { await run(db.from("orders").insert({ kind: "sale", product_id, qty, price, seller, buyer, buyer_phone, customer_id, delivery_date, note, paid: 0 })); await load(); render(); }
+    catch (e) { ask("Lỗi: " + e.message); }
+  };
+}
+
+VIEWS["ban-hang"] = () => {
+  const old = trade(false), items = D.orders.filter((o) => o.kind !== "purchase");
+  const sales = items.filter((o) => o.kind === "sale");
+  codes = Object.fromEntries([...sales].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((o, i) => [o.id, "DH-" + String(i + 1).padStart(5, "0")]));
+  const oldBtn = (o, t) => old.querySelector("table").rows[items.indexOf(o) + 1]?.querySelector(`button[title="${t}"]`);
+  const menu = (o) => {
+    const edit = can("sua") && o.kind === "sale";
+    const list = [["eye","Xem chi tiết đơn hàng", detail],
+      oldBtn(o, "Sửa") && ["pen","Chỉnh sửa đơn hàng", () => oldBtn(o, "Sửa").click()],
+      edit && ["truck","Cập nhật giao hàng", delivery], edit && ["wallet","Cập nhật thanh toán", payment], edit && ["note-sticky","Ghi chú", note],
+      ["print","In hóa đơn", printBill], edit && ["copy","Sao chép đơn hàng", copyOrder],
+      oldBtn(o, "Xóa") && ["trash","Xóa đơn hàng", () => oldBtn(o, "Xóa").click()]].filter(Boolean);
+    const d = popup("Thao tác nhanh", `<div class="menu">${list.map(([i, t], n) => `<button data-n="${n}" class="${i === "trash" ? "red" : ""}"><i class="fa-solid fa-${i}"></i>${t}</button>`).join("")}</div>`);
+    d.className = "";
+    d.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { d.close(); list[b.dataset.n][2](o); }));
+  };
+  return page("don-hang", { title: "Đơn hàng", icon: "cart-shopping", sub: "Quản lý và theo dõi đơn hàng của bạn", old, items, add: "Thêm đơn hàng",
+    cards: [["Tổng đơn hàng", sales.length], ["Đang giao", sales.filter((o) => state(o) === "ship").length],
+      ["Đã giao", sales.filter((o) => o.delivered).length], ["Tổng doanh thu", vnd(total(items, (o) => (o.kind === "sale" ? 1 : -1) * o.qty * o.price))]],
+    filters: [["Sản phẩm", D.products.map((p) => [p.id, p.name]), (o, v) => String(o.product_id) === v], TIME],
+    tabs: [["Tất cả"], ...Object.entries(STATE).map(([k, [t]]) => [t, (o) => o.kind === "sale" && state(o) === k])],
+    cols: [["Mã đơn", (o) => o.kind === "sale" ? code(o) : "Trả hàng"], ["Khách hàng", (o) => esc(buyer(o))], ["Sản phẩm", (o) => esc(pname(o))],
+      ["Tổng tiền", (o) => vnd(o.qty * o.price), "num"], ["Đã thanh toán", (o) => vnd(o.paid), "num"], ["Còn nợ", (o) => vnd(o.qty * o.price - o.paid), "num"],
+      ["Trạng thái", (o) => o.kind === "sale" ? pill(...STATE[state(o)]) : pill("Khách trả","r")], ["Ngày đặt", (o) => day(o.created_at)]],
+    actions: (o) => [["eye","Xem", () => detail(o)], ...(oldBtn(o, "Sửa") ? [["pen","Sửa", () => oldBtn(o, "Sửa").click()]] : []), ["ellipsis","Thao tác", () => menu(o)]] });
+};
+
+// ===== Các tab còn lại =====
+const stock = (p) => p.stock <= 0 ? ["Hết hàng","r"] : p.stock < 5 ? ["Sắp hết","o"] : ["Còn hàng","g"];
+VIEWS["san-pham"] = () => page("hang-hoa", { title: "Hàng hóa", icon: "box", sub: "Quản lý sản phẩm và tồn kho", add: "Thêm sản phẩm", items: D.products,
+  old: crud("products", [["name","Tên sản phẩm","text",true],["price","Giá bán","number",true],["cost","Giá vốn","number"],["stock","Tồn kho","number"],["category","Danh mục"]], ["Tên","Giá bán","Giá vốn","Tồn kho"], (r) => [r.name, money(r.price), money(r.cost), r.stock]),
+  cards: ["Tổng sản phẩm","Sắp hết","Còn hàng","Hết hàng"].map((t, i) => [t, i ? D.products.filter((p) => stock(p)[0] === t).length : D.products.length]),
+  filters: [["Trạng thái", ["Còn hàng","Sắp hết","Hết hàng"].map((x) => [x, x]), (p, v) => stock(p)[0] === v]],
+  cols: [["Tên sản phẩm", (p) => esc(p.name)], ["Danh mục", (p) => esc(p.category || "—")], ["Giá bán", (p) => vnd(p.price), "num"], ["Giá vốn", (p) => vnd(p.cost), "num"], ["Tồn kho", (p) => p.stock, "num"], ["Trạng thái", (p) => pill(...stock(p))]] });
+
+VIEWS["nhap-hang"] = () => {
+  const items = D.orders.filter((o) => o.kind === "purchase"), ncc = (o) => D.suppliers.find((x) => x.id === o.supplier_id)?.name || "—";
+  const sum = total(items, (o) => o.qty * o.price), paid = total(items, (o) => o.paid);
+  return page("nhap-hang", { title: "Nhập hàng", icon: "truck", sub: "Quản lý phiếu nhập kho", old: trade(true), items, add: "Tạo phiếu nhập",
+    cards: [["Tổng phiếu nhập", items.length], ["Tổng tiền nhập", vnd(sum)], ["Đã trả", vnd(paid)], ["Còn nợ theo phiếu", vnd(sum - paid)]],
+    filters: [["Nhà cung cấp", D.suppliers.map((x) => [x.id, x.name]), (o, v) => String(o.supplier_id) === v], TIME],
+    cols: [["Nhà cung cấp", (o) => esc(ncc(o))], ["Sản phẩm", (o) => esc(pname(o))], ["Số lượng", (o) => o.qty, "num"], ["Tổng tiền", (o) => vnd(o.qty * o.price), "num"], ["Ngày nhập", (o) => day(o.created_at)]] });
+};
+
+const oldCash = VIEWS["thu-chi"], oldDebt = VIEWS["cong-no"];
+VIEWS["thu-chi"] = () => {
+  const t = (k) => total(D.cash.filter((x) => x.type === k), (x) => x.amount);
+  return page("thu-chi", { title: "Thu chi", icon: "wallet", sub: "Theo dõi dòng tiền", old: oldCash(), items: D.cash,
+    cards: [["Tổng thu", vnd(t("thu"))], ["Tổng chi", vnd(t("chi"))], ["Chênh lệch", vnd(t("thu") - t("chi"))]],
+    filters: [["Loại", [["thu","Thu"],["chi","Chi"]], (r, v) => r.type === v], TIME],
+    cols: [["Ngày", (r) => day(r.created_at)], ["Loại", (r) => r.type === "thu" ? pill("Thu","g") : pill("Chi","r")], ["Số tiền", (r) => vnd(r.amount), "num"], ["Nội dung", (r) => esc(r.note)]] });
+};
+VIEWS["cong-no"] = () => {
+  const t = (k) => total(D.debts.filter((x) => x.type === k), (x) => x.amount);
+  return page("cong-no", { title: "Công nợ", icon: "hand-holding-dollar", sub: "Nợ phải thu và phải trả", old: oldDebt(), items: D.debts,
+    cards: [["Phải thu", vnd(t("customer"))], ["Phải trả", vnd(t("supplier"))]],
+    cols: [["Đối tượng", (r) => esc(r.name)], ["Loại", (r) => r.type === "customer" ? pill("Phải thu","b") : pill("Phải trả","o")], ["Còn nợ", (r) => vnd(r.amount), "num"]] });
+};
+VIEWS["bao-cao"] = () => page("bao-cao", { title: "Báo cáo", icon: "chart-column", sub: "Kết quả kinh doanh theo tháng", items: D.report,
+  cards: [["Doanh thu","revenue"],["Lợi nhuận","profit"],["Tổng thu","cash_in"],["Tổng chi","cash_out"]].map(([n, k]) => [n, vnd(total(D.report, (r) => r[k]))]),
+  cols: [["Tháng", (r) => r.month], ...[["Doanh thu","revenue"],["Giá vốn","cogs"],["Lãi/lỗ","profit"],["Thu","cash_in"],["Chi","cash_out"]].map(([n, k]) => [n, (r) => vnd(r[k]), "num"])] });
+
+const partners = (key, table, title, label, icon) => () => page(key, { title, icon, sub: "Danh sách " + label, old: partner(table, label), items: D[table],
+  cards: [["Tổng " + label, D[table].length]],
+  cols: [["Tên", (r) => esc(r.name)], ["Điện thoại", (r) => esc(r.phone || "—")]] });
+VIEWS["khach-hang"] = partners("khach-hang", "customers", "Khách hàng", "khách hàng", "users");
+VIEWS["nha-cung-cap"] = partners("nha-cung-cap", "suppliers", "Nhà cung cấp", "nhà cung cấp", "industry");
+
+// Ô tìm kiếm trên cùng điều khiển ô tìm của tab đang mở
+const globalFilter = $("#q").oninput;
+$("#q").oninput = (e) => {
+  const box = $("#view .pq");
+  if (!box) return globalFilter?.(e);
+  box.value = e.target.value;
+  box.dispatchEvent(new Event("input"));
+};
+})();
+</script>
 </body>
 </html>
