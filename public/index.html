@@ -199,8 +199,12 @@ details form{display:grid;gap:10px;margin-top:12px;max-width:360px}
 .more div{display:flex;gap:6px;justify-content:flex-end}
 .grid .state{padding:4px 8px;font-size:11px;white-space:nowrap;margin:0}
 .ulist li{position:relative}
-.tools{position:absolute;right:10px;top:14px;display:flex;gap:6px}
-.tools button{font-size:0;padding:8px 10px}.tools i{font-size:14px}
+.tools{display:flex;gap:6px;margin-top:8px}
+.tools button{font-size:0;width:28px;height:28px;padding:0;display:inline-grid;place-items:center;border-radius:8px;background:#fff;color:#3b6ef5;border:1px solid #dbe4fb}
+.tools i{font-size:12px}
+.tools button:hover{background:#edf3ff}
+.tools button[data-act=del]{color:#d93c43;border-color:#ffd5d7}
+.tools button[data-act=del]:hover{background:#ffeced}
 .udetail .uh{display:none}
 .upload{display:flex;align-items:center;gap:12px;padding:12px;border:2px dashed #ffb877;border-radius:14px;background:#fffaf4;cursor:pointer}
 .upload .avatar{overflow:hidden;width:52px;height:52px}
