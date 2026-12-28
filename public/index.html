@@ -579,22 +579,22 @@ function settings() {
   }
 
   function changePin() {
-    const d = modal(`<h3 style="margin-top:0">Đổi mật khẩu</h3>
-      <form class="row" style="flex-direction:column">
-        <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu mới 6 số" required>
-        <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Lưu</button></div>
-      </form>`);
-    d.querySelector("[data-x]").onclick = () => d.close();
-        d.querySelector("form").onsubmit = async (e) => {
-      e.preventDefault();
-      const v = Object.fromEntries(new FormData(e.target)), username = v.username.trim().toLowerCase();
-      d.close();
-      D.profiles.push({ id: "tmp", name: v.name, username, role: "user", perms: [] }); draw();
-      try { await users({ action: "create", name: v.name, username, pin: v.pin, perms: [] }); }
-      catch (e2) { ask("Lỗi: " + e2.message); }
-      await load(); sel = D.profiles.find((u) => u.username === username) || D.profiles[0]; draw();
-    };
-  }
+  const d = modal(`<h3 style="margin-top:0">Đổi mật khẩu</h3>
+    <form class="row" style="flex-direction:column">
+      <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu mới 6 số" required>
+      <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Lưu</button></div>
+    </form>`);
+  d.querySelector("[data-x]").onclick = () => d.close();
+  d.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const pin = new FormData(e.target).get("pin");
+    d.close();
+    try {
+      await users({ action: "update", id: sel.id, name: sel.name, username: sel.username, perms: sel.perms, pin });
+      ask("Đã đổi mật khẩu");
+    } catch (err) { ask("Lỗi: " + err.message); }
+  };
+}
 
     async function delUser() {
     const gone = sel;
@@ -758,7 +758,7 @@ const VIEWS = {
   "nhap-hang": () => trade(true),
   "khach-hang": () => partner("customers", "khách hàng"),
   "nha-cung-cap": () => partner("suppliers", "nhà cung cấp"),
-  "san-pham": () => crud("products", [["name","Tên sản phẩm","text",true],["price","Giá bán","number",true],["cost","Giá vốn","number"],["stock","Tồn kho","number"]],
+  "san-pham": () => crud("products", [["name","Tên sản phẩm","text",true],["price","Giá bán","number",true],["cost","Giá vốn","number"],["stock","Tồn kho","number"],["category","Danh mục"]],
     ["Tên","Giá bán","Giá vốn","Tồn kho"], (r) => [r.name, money(r.price), money(r.cost), r.stock]),
   "thu-chi": () => crud("cash", [["type","Loại","select",[["thu","Thu"],["chi","Chi"]]],["amount","Số tiền","number",true],["note","Nội dung","text",true]],
     ["Ngày","Loại","Số tiền","Nội dung"], (r) => [day(r.created_at), r.type, money(r.amount), r.note]),
@@ -1108,6 +1108,269 @@ VIEWS["cai-dat"] = () => {
   el.append(box);
   return el;
 };
+</script>
+<style>
+body{background:#f3f6fd;color:#14215a;overflow-x:clip}
+header{background:#fff;margin:-20px -20px 18px;padding:12px 20px;border-bottom:1px solid #e6ebf7}
+body[data-tab=tong-quan] #title{display:none}
+#burger{background:none;border:0;color:#14215a;font-size:20px;padding:6px 8px}
+.srch{flex:1;max-width:380px;position:relative;margin-right:auto}
+.srch input{width:100%;background:#eef2fc;border:0;padding-left:38px}
+.srch i{position:absolute;left:14px;top:14px;color:#667399}
+.nf{display:none!important}
+#uname{font-weight:700;font-size:13.5px;cursor:pointer}
+.app.mini{grid-template-columns:minmax(0,1fr)}.app.mini>aside{display:none}
+
+.dx{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.dx>*{grid-column:span 12;min-width:0}
+.dtop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.dtop h1{margin:0;font-size:26px}.mut{color:#667399;font-size:12.5px}
+.dc{background:#fff;border:1px solid #e6ebf7;border-radius:14px;padding:16px;box-shadow:0 4px 16px #2b4fb30d}
+.dc h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dc h3>i{color:var(--c,#3b6ef5)}.dc h3 a{margin-left:auto;font-size:12px;font-weight:500;color:#3b6ef5;text-decoration:none}
+.k{grid-column:span 3;background:var(--bg);border-color:var(--bd);position:relative}
+.k .ic2{width:34px;height:34px;border-radius:50%;background:var(--bd);color:var(--c);display:inline-grid;place-items:center;margin-right:8px;font-size:15px}
+.k>b{display:block;font-size:23px;margin:8px 0 4px}
+.k small{font-size:12px;color:#667399}.up{color:#12a150}.down{color:#e5484d}
+.spark{position:absolute;right:14px;top:22px;display:flex;gap:3px;align-items:flex-end;height:44px}
+.spark s{width:8px;background:var(--c);border-radius:2px 2px 0 0}
+.today{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.today a{text-decoration:none;color:inherit;border-radius:12px;padding:12px;background:var(--bg);border-left:4px solid var(--c)}
+.today b{display:block;font-size:24px;color:var(--c)}
+.s8{grid-column:span 8}.s4{grid-column:span 4}.s6{grid-column:span 6}
+.chips{display:flex;gap:6px;margin-left:auto}
+.chips button{background:#fff;color:#14215a;border:1px solid #e6ebf7;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500}
+.chips button.on{background:#3b6ef5;color:#fff}
+.li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eef1f9;font-size:13px}
+.li:last-child{border:0}.li>span:nth-child(2){flex:1;min-width:0}
+.pill{border-radius:999px;padding:2px 9px;font-size:11.5px;white-space:nowrap}
+.g{background:#dcf7e7;color:#0f8a45}.b{background:#e3ecff;color:#2f5fe0}.o{background:#ffefd9;color:#c76a00}.r{background:#ffe3e4;color:#c9343a}
+.thumb{width:32px;height:32px;border-radius:8px;background:#eef2fc;color:#667399;display:grid;place-items:center}
+.bar{height:8px;border-radius:9px;background:#eef1f9;flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+@media(max-width:1100px){.k{grid-column:span 6}.s8,.s4,.s6{grid-column:span 12}}
+@media(max-width:760px){
+ header{margin:-14px -14px 14px;gap:8px}#uname{display:none}
+ .k{padding:12px}.k>b{font-size:17px}.spark{display:none}
+ .today{grid-template-columns:1fr 1fr}
+}
+</style>
+
+<script>
+(() => {
+let period = "month", range = "30";
+const iso = (d) => new Date(d).toLocaleDateString("en-CA");
+const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sign = (o) => (o.kind === "sale_return" ? -1 : 1);
+const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
+const prod = (id) => D.products.find((p) => p.id === id);
+const revenue = (a) => sum(a, (o) => sign(o) * o.qty * o.price);
+const profit = (a) => sum(a, (o) => sign(o) * o.qty * (o.price - (prod(o.product_id)?.cost || 0)));
+const between = (a, from, to) => a.filter((x) => { const t = iso(x.created_at); return t >= iso(from) && t <= iso(to); });
+const buyer = (o) => o.buyer || D.customers.find((c) => c.id === o.customer_id)?.name || "Khách lẻ";
+const tr = (n) => (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " tr";
+const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
+  return m < 60 ? m + " phút trước" : m < 1440 ? Math.floor(m / 60) + " giờ trước" : Math.floor(m / 1440) + " ngày trước"; };
+
+// Kỳ hiện tại và kỳ trước (cùng số ngày đã qua)
+function dates() {
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  if (period === "last") return [new Date(y, m - 1, 1), new Date(y, m, 0), new Date(y, m - 2, 1), new Date(y, m - 1, 0)];
+  const len = { month: 1, quarter: 3, year: 12 }[period];
+  const from = new Date(y, period === "year" ? 0 : m - (m % len), 1);
+  const prev = new Date(from.getFullYear(), from.getMonth() - len, 1);
+  const days = Math.round((add(n, 0) - from) / 864e5);
+  const end = add(prev, days), limit = add(from, -1);
+  return [from, n, prev, end > limit ? limit : end];
+}
+
+const status = (o) => o.delivered ? ["Đã giao", "g"]
+  : !o.delivery_date ? ["Đang xử lý", "b"]
+  : o.delivery_date < iso(new Date()) ? ["Trễ hạn", "r"] : ["Chờ giao", "o"];
+
+VIEWS["tong-quan"] = () => {
+  const [from, to, pFrom, pTo] = dates(), today = iso(new Date());
+  const trade = D.orders.filter((o) => o.kind !== "purchase");
+  const sales = D.orders.filter((o) => o.kind === "sale");
+  const cur = between(trade, from, to), old = between(trade, pFrom, pTo);
+  const cs = cur.filter((o) => o.kind === "sale"), os = old.filter((o) => o.kind === "sale");
+
+  const change = (a, b) => !b ? `<small>Chưa có dữ liệu kỳ trước</small>`
+    : `<small><span class="${a >= b ? "up" : "down"}">${a >= b ? "↑" : "↓"} ${Math.abs((a - b) / Math.abs(b) * 100).toFixed(1)}%</span> so với kỳ trước</small>`;
+  // Cột nhỏ: chia kỳ thành 6 đoạn
+  const spark = (rows, f) => {
+    const step = (add(to, 1) - from) / 6;
+    const v = [0,1,2,3,4,5].map((i) => f(rows.filter((x) => Math.min(5, Math.floor((new Date(x.created_at) - from) / step)) === i)));
+    const max = Math.max(...v, 1);
+    return `<div class="spark">${v.map((x) => `<s style="height:${Math.max(8, x / max * 100)}%"></s>`).join("")}</div>`;
+  };
+  const kpi = (icon, c, bg, bd, title, value, a, b, sp) => `<div class="dc k" style="--c:${c};--bg:${bg};--bd:${bd}">
+    <span class="ic2"><i class="fa-solid fa-${icon}"></i></span><span>${title}</span><b>${value}</b>${change(a, b)}${sp}</div>`;
+  const head = (icon, color, title, extra = "") => `<h3 style="--c:${color}"><i class="fa-solid fa-${icon}"></i>${title}${extra}</h3>`;
+  const all = `<a href="#don-hang">Xem tất cả</a>`;
+  const empty = `<div class="mut">Chưa có dữ liệu</div>`;
+
+  // Việc hôm nay
+  const open = sales.filter((o) => !o.delivered);
+  const tasks = [
+    ["Cần giao hôm nay", open.filter((o) => o.delivery_date === today).length, "#e07a00", "#fff5e6"],
+    ["Đơn trễ hạn", open.filter((o) => o.delivery_date && o.delivery_date < today).length, "#d93c43", "#ffeced"],
+    ["Đơn mới hôm nay", sales.filter((o) => iso(o.created_at) === today).length, "#2f5fe0", "#eaf0ff"],
+    ["Tổng chưa giao", open.length, "#7c4ddb", "#f2ecff"]];
+
+  // Top sản phẩm
+  const ranked = D.products.map((p) => ({ p, v: revenue(cur.filter((o) => o.product_id === p.id)) }))
+    .filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const total = sum(ranked, (x) => x.v);
+  // Danh mục (chưa có cột category thì dùng tên sản phẩm)
+  const by = {};
+  ranked.forEach((x) => { const k = x.p.category || x.p.name; by[k] = (by[k] || 0) + x.v; });
+  let cats = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  if (cats.length > 4) cats = [...cats.slice(0, 3), ["Khác", sum(cats.slice(3), (c) => c[1])]];
+  const colors = ["#3b6ef5", "#ffa024", "#2fbf71", "#9b6bea"];
+
+  // Đơn gần đây, mã đơn đánh theo thứ tự tạo
+  const asc = [...sales].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const code = (o) => "DH-" + String(asc.indexOf(o) + 1).padStart(4, "0");
+  const recent = [...asc].reverse().slice(0, 5);
+
+  // Hoạt động gần đây
+  const acts = [
+    ...sales.map((o) => [o.created_at, `Đơn hàng ${code(o)} được tạo`, "#3b6ef5"]),
+    ...sales.filter((o) => o.delivered_at).map((o) => [o.delivered_at, `Đơn hàng ${code(o)} đã giao`, "#2fbf71"]),
+    ...D.orders.filter((o) => o.kind === "purchase").map((o) => [o.created_at, `Nhập kho ${o.qty} ${prod(o.product_id)?.name || ""}`, "#9b6bea"]),
+    ...D.cash.map((c) => [c.created_at, `${c.type === "thu" ? "Thu" : "Chi"} ${money(c.amount)} đ`, "#2fbf71"]),
+  ].sort((a, b) => new Date(b[0]) - new Date(a[0])).slice(0, 5);
+
+  // Chỉ số mục C
+  const avg = (rows) => rows.length ? sum(rows, (o) => o.qty * o.price) / rows.length : 0;
+  const timed = cs.filter((o) => o.delivered_at && o.delivery_date);
+  const onTime = timed.length ? Math.round(timed.filter((o) => iso(o.delivered_at) <= o.delivery_date).length * 100 / timed.length) + "%" : "—";
+  const low = D.products.filter((p) => p.stock < 5);
+  const cut = iso(add(new Date(), -60));
+  const slow = D.products.filter((p) => p.stock > 0 && iso(p.created_at) < cut &&
+    !sales.some((o) => o.product_id === p.id && iso(o.created_at) >= cut));
+  const cash = between(D.cash, from, to);
+  const cashSum = (t) => sum(cash.filter((c) => c.type === t), (c) => c.amount);
+  const owe = (t) => sum(D.debts.filter((d) => d.type === t), (d) => d.amount);
+  const group = (key) => Object.entries(cur.reduce((m, o) => ((m[key(o)] = (m[key(o)] || 0) + sign(o) * o.qty * o.price), m), {}))
+    .sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const bars = (rows, c) => rows.map(([n, v]) => `<div class="li" style="--c:${c}"><span style="width:110px">${esc(n)}</span>
+    <span class="bar"><i style="width:${Math.max(0, v / (rows[0][1] || 1) * 100)}%"></i></span><b>${tr(v)}</b></div>`).join("") || empty;
+  const line = (label, value, cls = "") => `<div class="li"><span></span><span>${label}</span><b class="${cls}">${value}</b></div>`;
+  const stockList = (rows, cls) => rows.slice(0, 4).map((p) => line(esc(p.name), "còn " + p.stock, cls)).join("") || empty;
+
+  const el = document.createElement("div");
+  el.className = "dx";
+  el.innerHTML = `
+  <div class="dtop"><div><h1>Dashboard</h1><span class="mut">Tổng quan hoạt động kinh doanh của bạn</span></div>
+    <div><select id="per">${[["month","Tháng này"],["last","Tháng trước"],["quarter","Quý này"],["year","Năm nay"]]
+      .map(([v, n]) => `<option value="${v}" ${v === period ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <span class="mut">${day(from)} – ${day(to)}</span></div></div>
+
+  ${kpi("cart-shopping","#3b6ef5","#edf3ff","#d5e2ff","Doanh thu", money(revenue(cur)) + " ₫", revenue(cur), revenue(old), spark(cur, revenue))}
+  ${kpi("wallet","#1fae64","#eafaf1","#cdf0dc","Lợi nhuận", money(profit(cur)) + " ₫", profit(cur), profit(old), spark(cur, profit))}
+  ${kpi("file-lines","#f29100","#fff7e8","#ffe6bd","Đơn hàng", cs.length + " đơn", cs.length, os.length, spark(cs, (a) => a.length))}
+  ${kpi("users","#8b5cf6","#f4efff","#e3d6ff","Khách hàng", D.customers.length + " khách",
+    between(D.customers, from, to).length, between(D.customers, pFrom, pTo).length, spark(between(D.customers, from, to), (a) => a.length))}
+
+  <div class="dc">${head("bolt","#f29100","Việc hôm nay")}<div class="today">${tasks.map(([t, v, c, bg]) =>
+    `<a href="#don-hang" style="--c:${c};--bg:${bg}">${t}<b>${v}</b></a>`).join("")}</div></div>
+
+  <div class="dc s8">${head("chart-column","#3b6ef5","Biểu đồ doanh thu", `<span class="chips">${[["7","7 ngày"],["30","30 ngày"],["q","Quý"],["y","Năm"]]
+    .map(([v, n]) => `<button data-r="${v}" class="${v === range ? "on" : ""}">${n}</button>`).join("")}</span>`)}
+    <div style="height:270px"><canvas id="c-trend"></canvas></div></div>
+  <div class="dc s4">${head("chart-pie","#3b6ef5","Doanh thu theo danh mục")}
+    <div style="height:180px"><canvas id="c-mix"></canvas></div>
+    <div class="mut" style="text-align:center">Tổng ${tr(total)}</div>
+    ${cats.map(([n, v], i) => `<div class="li"><span style="color:${colors[i]}">●</span><span>${esc(n)}</span><b>${(v / total * 100).toFixed(1)}%</b></div>`).join("") || empty}</div>
+
+  <div class="dc s4">${head("trophy","#f29100","Top sản phẩm bán chạy")}${ranked.slice(0, 5).map((x, i) =>
+    `<div class="li"><span class="thumb">${i + 1}</span><span>${esc(x.p.name)}</span><b>${money(x.v)} ₫</b><span class="pill g">${Math.round(x.v / total * 100)}%</span></div>`).join("") || empty}</div>
+  <div class="dc s4">${head("bolt","#3b6ef5","Đơn hàng gần đây", all)}${recent.map((o) =>
+    `<div class="li"><span class="mut">${code(o)}</span><span>${esc(buyer(o))}<br><b>${money(o.qty * o.price)} ₫</b></span><span class="pill ${status(o)[1]}">${status(o)[0]}</span></div>`).join("") || empty}</div>
+  <div class="dc s4">${head("clock","#14215a","Hoạt động gần đây")}${acts.map(([t, text, c]) =>
+    `<div class="li"><span style="color:${c}">●</span><span>${esc(text)}<br><span class="mut">${ago(t)}</span></span></div>`).join("") || empty}</div>
+
+  <div class="dc s4">${head("gauge-high","#2fbf71","Hiệu suất")}
+    ${line("Giá trị trung bình mỗi đơn", money(Math.round(avg(cs))) + " ₫")}
+    ${line("Giao đúng hẹn", onTime)}
+    ${line("Đã giao trong kỳ", cs.filter((o) => o.delivered).length + "/" + cs.length)}</div>
+  <div class="dc s4">${head("triangle-exclamation","#d93c43","Sắp hết hàng")}${stockList(low, "down")}</div>
+  <div class="dc s4">${head("hourglass-half","#8b5cf6","Tồn lâu (60 ngày không bán)")}${stockList(slow, "")}</div>
+
+  <div class="dc s4">${head("money-bill-transfer","#1fae64","Dòng tiền và công nợ")}
+    ${line("Thu trong kỳ", money(cashSum("thu")) + " ₫", "up")}
+    ${line("Chi trong kỳ", money(cashSum("chi")) + " ₫", "down")}
+    ${line("Khách còn nợ", money(owe("customer")) + " ₫")}
+    ${line("Phải trả NCC", money(owe("supplier")) + " ₫")}</div>
+  <div class="dc s4">${head("crown","#f29100","Top khách hàng")}${bars(group(buyer), "#ffa024")}</div>
+  <div class="dc s4">${head("user-tie","#3b6ef5","Doanh số theo người bán")}${bars(group((o) => o.seller || "Khác"), "#3b6ef5")}</div>`;
+
+  el.querySelector("#per").onchange = (e) => { period = e.target.value; render(); };
+  el.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { range = b.dataset.r; render(); }));
+
+  setTimeout(() => {
+    (window.charts || []).forEach((c) => c.destroy());
+    const n = new Date(), pts = [];
+    if (range === "7" || range === "30") for (let i = +range - 1; i >= 0; i--) { const d = add(n, -i); pts.push([d, d, day(d).slice(0, -5)]); }
+    else for (let i = range === "q" ? 2 : 11; i >= 0; i--) {
+      const a = new Date(n.getFullYear(), n.getMonth() - i, 1);
+      pts.push([a, new Date(a.getFullYear(), a.getMonth() + 1, 0), "T" + (a.getMonth() + 1)]);
+    }
+    const rev = pts.map((p) => revenue(between(trade, p[0], p[1])));
+    const pro = pts.map((p) => profit(between(trade, p[0], p[1])));
+    const ds = (type, label, data, color, extra) => ({ type, label, data, borderColor: color, backgroundColor: color, ...extra });
+    window.charts = [
+      new Chart(el.querySelector("#c-trend"), { data: { labels: pts.map((p) => p[2]), datasets: [
+        ds("line", "Doanh thu", rev, "#3b6ef5", { tension: .35, pointBackgroundColor: "#fff", pointBorderWidth: 2 }),
+        ds("line", "Lợi nhuận", pro, "#ffa024", { tension: .35, pointBackgroundColor: "#fff", pointBorderWidth: 2 }),
+        ds("bar", "Cột doanh thu", rev, "#cfdcfb", { borderRadius: 4 })] },
+        options: { maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+          scales: { x: { grid: { display: false } }, y: { ticks: { callback: tr } } },
+          plugins: { legend: { labels: { usePointStyle: true, filter: (i) => i.datasetIndex < 2 } },
+            tooltip: { filter: (i) => i.datasetIndex < 2, callbacks: { label: (c) => `${c.dataset.label}: ${tr(c.raw)}` } } } } }),
+      new Chart(el.querySelector("#c-mix"), { type: "doughnut",
+        data: { labels: cats.map((c) => c[0]), datasets: [{ data: cats.map((c) => c[1]), backgroundColor: colors }] },
+        options: { maintainAspectRatio: false, animation: false, cutout: "65%", plugins: { legend: { display: false } } } }),
+    ];
+  });
+  return el;
+};
+
+// Thanh trên cùng: nút menu, tìm kiếm, tên người dùng
+const head = $("main header");
+head.insertAdjacentHTML("afterbegin", `<button id="burger" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="srch"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Tìm đơn hàng, khách hàng... (Ctrl + K)"></div>`);
+head.insertAdjacentHTML("beforeend", `<span id="uname"></span>`);
+$("#burger").onclick = () => innerWidth <= 760 ? $("aside").classList.add("open") : $("#app").classList.toggle("mini");
+$("#uname").onclick = () => (location.hash = "cai-dat");
+
+const filter = () => {
+  const q = $("#q").value.trim().toLowerCase();
+  document.querySelectorAll("#view table tr").forEach((r) => {
+    if (r.querySelector("th") || r.classList.contains("more")) return;
+    const text = r.textContent + (r.nextElementSibling?.classList.contains("more") ? r.nextElementSibling.textContent : "");
+    const miss = !!q && !text.toLowerCase().includes(q);
+    r.classList.toggle("nf", miss);
+    if (r.classList.contains("main")) r.nextElementSibling.classList.toggle("nf", miss);
+  });
+};
+$("#q").oninput = filter;
+$("#q").onkeydown = (e) => {
+  if (e.key === "Enter" && !["#don-hang", "#khach-hang", "#hang-hoa"].includes(location.hash)) location.hash = "don-hang";
+};
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#q").focus(); } });
+
+const prevRender = render;
+render = function () {
+  prevRender();
+  if (!me) return;
+  document.body.dataset.tab = location.hash === "#dashboard" ? "tong-quan" : "";
+  $("#uname").textContent = me.name;
+  filter();
+};
+window.onhashchange = render;
+})();
 </script>
 </body>
 </html>
