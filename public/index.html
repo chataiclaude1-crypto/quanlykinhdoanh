@@ -9,6 +9,8 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinh doanh">
+<meta name="theme-color" content="fff3e6">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 <style>
@@ -182,6 +184,32 @@ details form{display:grid;gap:10px;margin-top:12px;max-width:360px}
   .umgr{grid-template-columns:minmax(0,1fr)}
   .ulist ul{max-height:none}
   .ulist .udetail{border:0;border-radius:0;background:#fffaf4;padding:14px}
+}
+.sheet{background:#fff;border-radius:16px;padding:12px;margin-top:16px;box-shadow:0 6px 18px #ff8a1f22;overflow-x:auto}
+.sheet>button{background:var(--orange);margin-bottom:10px}
+.grid{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.grid th{background:linear-gradient(#ff8a1f,#ff7a1f);color:#fff;text-align:left;padding:9px 6px}
+.grid th:first-child{border-radius:10px 0 0 0}.grid th:last-child{border-radius:0 10px 0 0}
+.grid td{padding:10px 6px;border-bottom:1px solid #ffe4c7}
+.grid .main{cursor:pointer}
+.grid .main:nth-of-type(4n+3){background:#fffaf4}
+.grid .more td{background:#fff3e6}
+.more span{display:inline-block;margin:0 18px 6px 0}
+.more div{display:flex;gap:6px;justify-content:flex-end}
+.grid .state{padding:4px 8px;font-size:11px;white-space:nowrap;margin:0}
+.ulist li{position:relative}
+.tools{position:absolute;right:10px;top:14px;display:flex;gap:6px}
+.tools button{font-size:0;padding:8px 10px}.tools i{font-size:14px}
+.udetail .uh{display:none}
+.upload{display:flex;align-items:center;gap:12px;padding:12px;border:2px dashed #ffb877;border-radius:14px;background:#fffaf4;cursor:pointer}
+.upload .avatar{overflow:hidden;width:52px;height:52px}
+.upload small{display:block;color:#889}
+.upload>i{margin-left:auto;color:var(--orange);font-size:20px}
+@media(max-width:760px){
+  .grid{font-size:11.5px}
+  aside.open{align-items:stretch;justify-content:flex-end}
+  aside .drawer{width:min(82vw,320px);height:100%;max-height:none;border-radius:18px 0 0 18px;padding-top:calc(18px + env(safe-area-inset-top));animation:slide .25s ease-out}
+  #close-menu{display:none}
 }
 </style>
 </head>
@@ -514,14 +542,10 @@ function settings() {
     bind("[data-act=del]", delUser);
   }
 
-  async function patch(v) {
-    Object.assign(sel, v);
-    try {
-      await users({ action: "update", id: sel.id, name: sel.name, username: sel.username, perms: sel.perms });
-      await load();
-      sel = D.profiles.find((u) => u.id === sel.id);
-    } catch (e) { await ask("Lỗi: " + e.message); }
-    draw();
+    async function patch(v) {
+    Object.assign(sel, v); draw();
+    try { await users({ action: "update", id: sel.id, name: sel.name, username: sel.username, perms: sel.perms }); }
+    catch (e) { await load(); sel = D.profiles.find((u) => u.id === sel.id); draw(); ask("Lỗi: " + e.message); }
   }
 
   function addUser() {
@@ -561,18 +585,24 @@ function settings() {
         <div class="acts"><button type="button" class="ghost" data-x>Hủy</button><button>Lưu</button></div>
       </form>`);
     d.querySelector("[data-x]").onclick = () => d.close();
-    d.querySelector("form").onsubmit = async (e) => {
+        d.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
-      const pin = new FormData(e.target).get("pin");
+      const v = Object.fromEntries(new FormData(e.target)), username = v.username.trim().toLowerCase();
       d.close();
-      try { await users({ action: "update", id: sel.id, pin }); } catch (e2) { ask("Lỗi: " + e2.message); }
+      D.profiles.push({ id: "tmp", name: v.name, username, role: "user", perms: [] }); draw();
+      try { await users({ action: "create", name: v.name, username, pin: v.pin, perms: [] }); }
+      catch (e2) { ask("Lỗi: " + e2.message); }
+      await load(); sel = D.profiles.find((u) => u.username === username) || D.profiles[0]; draw();
     };
   }
 
-  async function delUser() {
-    if (!(await ask(`Xóa tài khoản "${sel.name}"?`, true))) return;
-    try { await users({ action: "delete", id: sel.id }); await load(); sel = D.profiles[0] || null; draw(); }
+    async function delUser() {
+    const gone = sel;
+    if (!(await ask(`Xóa tài khoản "${gone.name}"?`, true))) return;
+    D.profiles = D.profiles.filter((u) => u !== gone); sel = D.profiles[0] || null; draw();
+    try { await users({ action: "delete", id: gone.id }); }
     catch (e) { ask("Lỗi: " + e.message); }
+    await load(); sel = D.profiles[0] || null; draw();
   }
 
   draw();
@@ -936,6 +966,138 @@ VIEWS["cai-dat"] = () => {
   const place = () => {
     const d = list.querySelector(".udetail"), li = list.querySelector("li.active");
     if (innerWidth <= 760 && d && li && li.nextElementSibling !== d) li.after(d);
+  };
+  new MutationObserver(place).observe(list, { childList: true, subtree: true });
+  place();
+  const box = document.createElement("details");
+  box.className = "panel";
+  box.innerHTML = "<summary>Phân quyền người dùng</summary>";
+  box.append(list);
+  el.append(box);
+  return el;
+};
+</script>
+<script>
+// Link đúng tên tab
+const SLUG = { "tong-quan": "dashboard", "ban-hang": "don-hang", "san-pham": "hang-hoa" };
+const oldRender = render;
+render = function () {
+  const h = location.hash.slice(1);
+  const id = Object.keys(SLUG).find((k) => SLUG[k] === h) || h;
+  history.replaceState(null, "", "#" + id);
+  oldRender();
+  const cur = $("nav a.active")?.hash.slice(1) || id;
+  history.replaceState(null, "", "#" + (SLUG[cur] || cur));
+};
+window.onhashchange = render;
+
+// Đổi trạng thái giao hàng ngay khi bấm
+deliveryButton = (o, td) => {
+  if (o.kind !== "sale") return;
+  const b = document.createElement("button");
+  b.className = "state" + (o.delivered ? " done" : "");
+  b.textContent = o.delivered ? "Đã giao" : "Chưa giao";
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    const next = !o.delivered;
+    o.delivered = next; render();
+    try { await run(db.from("orders").update({ delivered: next }).eq("id", o.id).select().single()); }
+    catch (err) { o.delivered = !next; render(); ask("Lỗi: " + err.message); }
+  };
+  td.append(b);
+};
+
+// Bảng gọn, bấm dòng để xem thêm
+const opened = new Set();
+function compact(box, show) {
+  const old = box.querySelector("table");
+  const table = document.createElement("table");
+  table.className = "grid";
+  table.innerHTML = `<tr>${show.map((s) => `<th>${s}</th>`).join("")}</tr>`;
+  [...old.rows].slice(1).forEach((tr, i) => {
+    const cells = [...tr.cells], act = cells.pop();
+    const val = Object.fromEntries(cells.map((c) => [c.dataset.label, c.textContent]));
+    const state = act.querySelector(".state");
+    const key = show[1] + cells.filter((c) => c.dataset.label !== "STT").map((c) => c.textContent).join("|");
+    const main = table.insertRow(), more = table.insertRow();
+    main.className = "main"; more.className = "more"; more.hidden = !opened.has(key);
+    show.forEach((s) => {
+      const td = main.insertCell();
+      if (s === "Trạng thái") state ? td.append(state) : (td.textContent = "Khách trả");
+      else td.textContent = s === "STT" ? i + 1 : val[s] ?? "";
+    });
+    const td = more.insertCell();
+    td.colSpan = show.length;
+    td.innerHTML = cells.filter((c) => !show.includes(c.dataset.label) && c.dataset.label !== "STT")
+      .map((c) => `<span>${esc(c.dataset.label)}: <b>${esc(c.textContent || "—")}</b></span>`).join("");
+    const tools = document.createElement("div");
+    tools.append(...act.children);
+    td.append(tools);
+    main.onclick = () => { more.hidden = !more.hidden; more.hidden ? opened.delete(key) : opened.add(key); };
+  });
+  old.replaceWith(table);
+  box.classList.replace("panel", "sheet");
+}
+
+// Đơn hàng (đơn mới nhất nằm đầu) và hàng hóa
+const oldOrders = VIEWS["ban-hang"], oldGoods = VIEWS["san-pham"], oldHome = VIEWS["tong-quan"];
+VIEWS["ban-hang"] = () => {
+  const el = oldOrders();
+  compact(el.querySelector(".panel"), ["STT", "Người mua", "Sản phẩm", "Số lượng", "Thành tiền", "Ngày giao", "Trạng thái"]);
+  return el;
+};
+VIEWS["san-pham"] = () => {
+  const el = oldGoods();
+  compact(el, ["STT", "Tên", "Giá bán", "Giá vốn", "Tồn kho"]);
+  return el;
+};
+
+// Dashboard: hiệu quả theo sản phẩm
+VIEWS["tong-quan"] = () => {
+  const el = oldHome(), box = el.querySelector(".dgrid2 > .panel:nth-child(2)");
+  const rows = D.products.map((p, i) => {
+    let buy = 0, rev = 0, sold = 0;
+    D.orders.filter((o) => o.product_id === p.id).forEach((o) => {
+      if (o.kind === "purchase") return (buy += o.qty * o.price);
+      const sign = o.kind === "sale_return" ? -1 : 1;
+      rev += sign * o.qty * o.price; sold += sign * o.qty;
+    });
+    const data = { "STT": i + 1, "Sản phẩm": p.name, "SL tồn": p.stock, "Doanh thu": money(rev), "Lợi nhuận": money(rev - sold * p.cost), "Giá nhập": money(buy) };
+    return `<tr>${Object.entries(data).map(([k, v]) => `<td data-label="${k}">${esc(v)}</td>`).join("")}<td></td></tr>`;
+  });
+  box.innerHTML = `<b>Hiệu quả theo sản phẩm</b><table><tr></tr>${rows.join("")}</table>`;
+  compact(box, ["STT", "Sản phẩm", "SL tồn", "Doanh thu", "Lợi nhuận"]);
+  return el;
+};
+
+// Cài đặt: bấm mở, bấm lần nữa đóng
+VIEWS["cai-dat"] = () => {
+  const el = document.createElement("div");
+  el.className = "dirty";
+  const acc = account(), input = acc.querySelector("[type=file]"), label = input.parentElement;
+  label.className = "upload";
+  label.innerHTML = `<span class="avatar">${face()}</span><span><b>Đổi ảnh đại diện</b><small>Chọn ảnh từ thiết bị</small></span><i class="fa-solid fa-camera"></i>`;
+  label.append(input);
+  input.hidden = true;
+  const upload = input.onchange;
+  input.onchange = async (e) => { await upload(e); label.querySelector(".avatar").innerHTML = face(); };
+  el.append(acc);
+  if (me.role !== "admin") return el;
+  const list = baseSettings();
+  let open = null;
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-id]");
+    if (li && !e.target.closest(".tools")) open = open === li.dataset.id ? null : li.dataset.id;
+  }, true);
+  const place = () => {
+    const d = list.querySelector(".udetail"), li = list.querySelector("li.active");
+    if (!d || !li) return;
+    const row = d.querySelector(".uh .row");
+    if (row) { row.className = "tools"; row.onclick = (e) => e.stopPropagation(); li.append(row); }
+    const closed = li.dataset.id !== open, tools = li.querySelector(".tools");
+    d.hidden = closed;
+    if (tools) tools.hidden = closed;
+    if (innerWidth <= 760 && li.nextElementSibling !== d) li.after(d);
   };
   new MutationObserver(place).observe(list, { childList: true, subtree: true });
   place();
