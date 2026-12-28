@@ -163,6 +163,26 @@ dialog.side{margin:0 0 0 auto;padding:0;width:min(88vw,380px);height:100dvh;max-
   .kbody b{font-size:16px}
   .panel table tr:has(th){display:none}
 }
+body{background:#fff3e6;overflow-x:clip}
+.dhead{display:block}
+.app,.dgrid2,.dgrid3{grid-template-columns:240px minmax(0,1fr)}
+.dgrid2,.dgrid3{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.kcard{border:0;box-shadow:0 6px 18px #ff8a1f22}
+.kcard:first-child{background:linear-gradient(135deg,#ff8a1f,#ff5f2e);color:#fff}
+.kcard:first-child :is(small,span,i){color:#fff!important}
+header .avatar{padding:0;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--orange))}
+.avatar img{width:100%;height:100%;object-fit:cover}
+details.panel summary{cursor:pointer;font-weight:700}
+details form{display:grid;gap:10px;margin-top:12px;max-width:360px}
+.hello{padding:14px;border-radius:12px;background:#fff3e6}
+.hello b{display:block;font-size:17px}
+@media(min-width:761px){aside{position:sticky;top:0;height:100vh;overflow:auto}}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .umgr{grid-template-columns:minmax(0,1fr)}
+  .ulist ul{max-height:none}
+  .ulist .udetail{border:0;border-radius:0;background:#fffaf4;padding:14px}
+}
 </style>
 </head>
 <body>
@@ -189,13 +209,10 @@ dialog.side{margin:0 0 0 auto;padding:0;width:min(88vw,380px);height:100dvh;max-
   </div>
 </aside>
   <main>
-    <header>
+        <header>
       <h2 id="title"></h2>
       <button id="bell" class="bell" aria-label="Thông báo"></button>
-    </header>
-      <button id="menu" class="ghost"><i class="fa-solid fa-bars"></i></button>
-      <h2 id="title"></h2>
-      <button id="logout" class="ghost"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+      <button id="avatar" class="avatar" aria-label="Tài khoản"></button>
     </header>
     <div id="view"></div>
   </main>
@@ -204,7 +221,7 @@ dialog.side{margin:0 0 0 auto;padding:0;width:min(88vw,380px);height:100dvh;max-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D");
+const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D", { auth: { persistSession: false } });
 const $ = (s) => document.querySelector(s);
 const TABS = [["tong-quan","Dashboard","gauge-high"],["ban-hang","Đơn Hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
@@ -339,7 +356,7 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup, extra }
       form.querySelectorAll("[name=product_id],[name=seller],[name=supplier_id]").forEach((s) => (s.required = true));
       const add = document.createElement("button");
       add.innerHTML = `<i class="fa-solid fa-plus"></i> Thêm phiếu`;
-      add.onclick = openForm;
+            add.onclick = () => { form.reset(); openForm(); };
       form.replaceWith(add);
     }
   }
@@ -349,6 +366,7 @@ function screen({ fields, save, heads = [], rows = [], edit, del, popup, extra }
     cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c ?? ""; if (heads[i]) td.dataset.label = heads[i]; });
     const td = tr.insertCell();
     if (String(item.id).startsWith("tmp")) return;
+        extra?.(item, td);
     const button = (icon, label, onclick) => {
       const b = document.createElement("button");
       b.className = "ghost"; b.title = label; b.innerHTML = `<i class="fa-solid fa-${icon}"></i>`; b.onclick = onclick;
@@ -375,7 +393,7 @@ const drop = (t, r) => { D[t] = D[t].filter((x) => x.id !== r.id); return run(db
 
 function crud(t, fields, heads, cells) {
   return screen({
-    fields, heads, rows: D[t].map((r) => [cells(r), r]), edit: (r) => r,
+        popup: t === "products", fields, heads, rows: D[t].map((r) => [cells(r), r]), edit: (r) => r,
     save: (v, cur) => {
       for (const k in v) if (v[k] === "") cur && k === "phone" ? (v[k] = null) : delete v[k];
       const q = cur ? db.from(t).update(v).eq("id", cur.id) : db.from(t).insert(v);
@@ -813,6 +831,121 @@ db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, () =
   }, 300);
 }).subscribe();
 start();
+</script>
+<script>
+// Đăng nhập: nhớ tên, lời chào, không tự đăng nhập
+const userInput = form.elements.user;
+pin.autocomplete = "off";
+pin.oninput = () => (pin.value = pin.value.replace(/\D/g, ""));
+let last;
+try { last = JSON.parse(localStorage.getItem("last")); } catch {}
+const h = new Date().getHours();
+const hello = `Chào buổi ${h < 11 ? "sáng" : h < 13 ? "trưa" : h < 18 ? "chiều" : "tối"}`;
+form.querySelector("h2").insertAdjacentHTML("afterend",
+  `<div class="hello">${hello}<b>${esc(last?.n || "")}</b></div>`);
+if (last) {
+  userInput.value = last.u;
+  userInput.hidden = true;
+  const other = document.createElement("button");
+  other.type = "button"; other.className = "ghost"; other.textContent = "Đổi tài khoản";
+  other.onclick = () => { userInput.hidden = false; userInput.value = ""; form.querySelector(".hello b").textContent = ""; other.remove(); userInput.focus(); };
+  form.append(other);
+}
+
+// Avatar góc phải
+const face = () => me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : esc((me.name || "?").trim().split(/\s+/).pop()[0].toUpperCase());
+const baseRender = render;
+render = function () {
+  baseRender();
+  if (!me) return;
+  $("#avatar").innerHTML = face();
+  try { localStorage.setItem("last", JSON.stringify({ u: me.username, n: me.name })); } catch {}
+};
+window.onhashchange = render;
+$("#avatar").onclick = () => (location.hash = "cai-dat");
+
+// Biểu đồ tròn có % và số tiền
+function pie(canvas, names, values) {
+  Chart.getChart(canvas)?.destroy();
+  const total = values.reduce((a, b) => a + b, 0) || 1;
+  window.charts.push(new Chart(canvas, { type: "doughnut",
+    data: { labels: names.map((n, i) => `${n}: ${money(values[i])} đ (${Math.round(values[i] * 100 / total)}%)`),
+      datasets: [{ data: values, backgroundColor: ["#ff8a1f","#0d80f0","#16a34a","#7c3aed","#e11d48","#eab308"] }] },
+    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom" } } } }));
+}
+const baseDash = VIEWS["tong-quan"];
+VIEWS["tong-quan"] = () => {
+  const el = baseDash(), now = new Date(), p = window.period || 1, by = {};
+  D.orders.filter((o) => o.kind !== "purchase").forEach((o) => {
+    const d = new Date(o.created_at);
+    if (d.getFullYear() !== now.getFullYear() || Math.floor(d.getMonth() / p) !== Math.floor(now.getMonth() / p)) return;
+    const s = o.seller || "Khác";
+    by[s] = (by[s] || 0) + (o.kind === "sale_return" ? -1 : 1) * o.qty * o.price;
+  });
+  el.insertAdjacentHTML("beforeend", `<div class="panel"><b>Doanh số theo người bán</b><div style="height:320px"><canvas id="c-seller"></canvas></div></div>`);
+  setTimeout(() => {
+    const sellers = Object.entries(by).filter(([, v]) => v > 0);
+    pie($("#c-seller"), sellers.map((x) => x[0]), sellers.map((x) => x[1]));
+    pie($("#c-mix"), D.products.map((x) => x.name), D.products.map((x) =>
+      D.orders.filter((o) => o.product_id === x.id && o.kind !== "purchase").reduce((s, o) => s + o.qty * o.price, 0)));
+  });
+  return el;
+};
+
+// Cài đặt
+function account() {
+  const box = document.createElement("details");
+  box.className = "panel";
+  box.innerHTML = `<summary>Cài đặt tài khoản</summary>
+    <form><label>Đổi ảnh đại diện<br><input type="file" accept="image/*"></label></form>
+    <form id="pw">
+      <input name="old" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu hiện tại" required>
+      <input name="new" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu mới 6 số" required>
+      <button>Đổi mật khẩu</button>
+    </form>`;
+  box.querySelector("[type=file]").onchange = async (e) => {
+    try {
+      const img = await createImageBitmap(e.target.files[0]);
+      const c = document.createElement("canvas"), s = Math.min(img.width, img.height);
+      c.width = c.height = 128;
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
+      const url = c.toDataURL("image/jpeg", 0.8);
+      await run(db.rpc("set_avatar", { p: url }));
+      me.avatar = url; $("#avatar").innerHTML = face();
+      ask("Đã đổi ảnh đại diện");
+    } catch (err) { ask("Lỗi: " + err.message); }
+  };
+  box.querySelector("#pw").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, v = Object.fromEntries(new FormData(f));
+    const check = await db.auth.signInWithPassword({ email: me.username + "@app.local", password: v.old });
+    if (check.error) return ask("Mật khẩu hiện tại không đúng");
+    const { error } = await db.auth.updateUser({ password: v.new });
+    f.reset();
+    ask(error ? "Lỗi: " + error.message : "Đã đổi mật khẩu");
+  };
+  return box;
+}
+const baseSettings = VIEWS["cai-dat"];
+VIEWS["cai-dat"] = () => {
+  const el = document.createElement("div");
+  el.className = "dirty"; // giữ nguyên mục đang mở khi dữ liệu cập nhật
+  el.append(account());
+  if (me.role !== "admin") return el;
+  const list = baseSettings();
+  const place = () => {
+    const d = list.querySelector(".udetail"), li = list.querySelector("li.active");
+    if (innerWidth <= 760 && d && li && li.nextElementSibling !== d) li.after(d);
+  };
+  new MutationObserver(place).observe(list, { childList: true, subtree: true });
+  place();
+  const box = document.createElement("details");
+  box.className = "panel";
+  box.innerHTML = "<summary>Phân quyền người dùng</summary>";
+  box.append(list);
+  el.append(box);
+  return el;
+};
 </script>
 </body>
 </html>
