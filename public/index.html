@@ -1532,5 +1532,19 @@ render = function () {
 window.onhashchange = render;
 })();
 </script>
+<style>
+@media(min-width:1000px){
+  #login{position:fixed;inset:0;max-width:none;margin:0;border-radius:0;box-shadow:none;display:flex;align-items:safe center;justify-content:flex-end;padding:24px 3.4vw;background:#eef4ff url(/login-bg-v3.jpg) left center/cover no-repeat;overflow:auto}
+  #login:before{content:none}
+  #login .lcard{width:clamp(340px,28vw,480px);max-width:none;margin:auto 0;gap:14px;background:#fff;padding:32px 36px;border-radius:28px;box-shadow:0 20px 56px #1d4fb326;backdrop-filter:none}
+  #login .llogo{width:100px}
+  #login h2{font-size:26px;color:#0a2f8f}
+  #login-btn{box-shadow:0 8px 20px #0a5be04d}
+}
+</style>
+<script>
+form.querySelector("h2").textContent = "Đăng nhập hệ thống";
+form.querySelector(".lsub").textContent = "Vui lòng nhập thông tin để tiếp tục";
+</script>
 </body>
 </html>
