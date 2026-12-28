@@ -1372,5 +1372,91 @@ render = function () {
 window.onhashchange = render;
 })();
 </script>
+<style>
+:root{--side:#14215a;--accent:#3b6ef5;--orange:#3b6ef5;--line:#e6ebf7}
+.panel,.sheet{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #2b4fb30d}
+.login,.hello,.note{background:#edf3ff}.login{background:#fff}
+.note.read{background:#f3f5f9}
+.upload{border-color:#a9c0fb;background:#f6f8ff}
+header .avatar{background:#3b6ef5}
+nav a.active{box-shadow:inset 3px 0 #7da2ff}
+#bar .active i{color:#3b6ef5}
+.bell .badge{background:#e5484d}
+.sheet>button{position:sticky;left:0}
+
+/* Thẻ số liệu: mỗi thẻ một màu như dashboard */
+#view .kcard,#view .kcard:first-child{background:#edf3ff;color:#14215a;border:1px solid #d5e2ff;box-shadow:none}
+#view .kcard:nth-child(2){background:#fff7e8;border-color:#ffe6bd}
+#view .kcard:nth-child(3){background:#eafaf1;border-color:#cdf0dc}
+#view .kcard:nth-child(4){background:#f4efff;border-color:#e3d6ff}
+#view .kcard:first-child :is(small,span,i){color:#667399!important}
+
+/* Bảng chung cho mọi tab */
+#view table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+#view table tr{background:#fff}
+#view .panel table tr:nth-child(odd),#view .grid tr.main:nth-of-type(4n+3){background:#f8faff}
+#view table :is(th,td){white-space:nowrap;padding:11px 12px;border-bottom:1px solid #edf0f9;vertical-align:middle}
+#view table th{background:#3b6ef5;color:#fff;font-weight:500;font-size:12.5px;text-align:left}
+#view table th:first-child{border-radius:10px 0 0 0}
+#view table th:last-child{border-radius:0 10px 0 0}
+#view table :is(th,td):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 0 #e6ebf7}
+#view table td:first-child{background:inherit;font-weight:700}
+#view table .num{text-align:right;font-variant-numeric:tabular-nums}
+#view table tr.main:active{background:#eaf0ff}
+
+/* Dòng mở rộng chứa nút Sửa, Xóa */
+#view .grid tr.more td{background:#eef3ff;position:static;box-shadow:none}
+.grid .more div{justify-content:flex-start;position:sticky;left:12px;width:max-content}
+.grid .more span{font-weight:400}
+
+#view td button{padding:6px 11px;background:#edf3ff;color:#2f5fe0;border:0;border-radius:8px}
+#view td button[title="Xóa"]{background:#ffeced;color:#d93c43}
+#view td button.state{background:#ffefd9;color:#c76a00;border-radius:999px;font-size:11.5px;padding:4px 10px}
+#view td button.state.done{background:#dcf7e7;color:#0f8a45}
+
+/* Mobile: giữ dạng bảng, vuốt ngang để xem đủ cột */
+@media(max-width:760px){
+  #view .panel,#view .sheet{padding:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #view .panel table tr,#view .panel table tr:has(th){display:table-row;border:0;margin:0;padding:0}
+  #view .panel table :is(th,td){display:table-cell}
+  #view .panel table td:before{content:none}
+  #view table{font-size:12px}
+  #view table :is(th,td){padding:10px 9px}
+}
+</style>
+
+<script>
+(() => {
+document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+
+// Đơn hàng và Hàng hóa: hiện đủ cột, cột tên được ghim bên trái
+const baseCompact = compact;
+compact = (box, show) => {
+  if (show.includes("Người mua"))
+    show = ["Người mua","Sản phẩm","Số lượng","Thành tiền","Trạng thái","Ngày giao","Giá bán","Đã trả","Còn lại","Người bán","SĐT"];
+  else if (show.includes("Tên"))
+    show = ["Tên","Tồn kho","Giá bán","Giá vốn"];
+  baseCompact(box, show);
+};
+
+// Căn phải các cột số (bỏ qua số điện thoại)
+const baseRender = render;
+render = function () {
+  baseRender();
+  document.querySelectorAll("#view table").forEach((t) => {
+    [...t.rows].forEach((r) => {
+      if (r.classList.contains("more")) return;
+      [...r.cells].forEach((td, i) => {
+        if (i && /^(-?[1-9][\d.]*|0)$/.test(td.textContent.trim())) {
+          td.classList.add("num");
+          t.rows[0].cells[i]?.classList.add("num");
+        }
+      });
+    });
+  });
+};
+window.onhashchange = render;
+})();
+</script>
 </body>
 </html>
