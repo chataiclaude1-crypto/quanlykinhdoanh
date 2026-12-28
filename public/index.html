@@ -1718,12 +1718,46 @@ function popup(title, html) {
   d.className = "wide";
   return d;
 }
-const detailHtml = (o) => `<div class="info">${[["Mã đơn", code(o)], ["Khách hàng", buyer(o)], ["Số điện thoại", o.buyer_phone || "—"], ["Người bán", o.seller || "—"],
-  ["Ngày đặt", day(o.created_at)], ["Ngày giao", o.delivery_date ? day(o.delivery_date) : "—"]].map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("")}</div>
-  <table style="width:100%"><tr><th>Sản phẩm</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr><tr><td>${esc(pname(o))}</td><td>${o.qty}</td><td>${vnd(o.price)}</td><td>${vnd(o.qty * o.price)}</td></tr></table>
-  <div class="info" style="margin-top:12px"><div><small>Tổng tiền</small><b>${vnd(o.qty * o.price)}</b></div><div><small>Đã thanh toán</small><b>${vnd(o.paid)}</b></div>
-  <div><small>Còn nợ</small><b>${vnd(o.qty * o.price - o.paid)}</b></div><div><small>Ghi chú</small><b>${esc(o.note || "—")}</b></div></div>`;
-const detail = (o) => popup("Chi tiết đơn hàng", detailHtml(o));
+const detailHtml = (o) => {
+  const t = o.qty * o.price;
+  const cell = (label, value, sub = "") => `<div><small>${label}</small><b>${value}</b>${sub}</div>`;
+  const sum = (cls, icon, label, v) => `<div class="${cls}"><i class="fa-solid fa-${icon}"></i><span><small>${label}</small><b>${vnd(v)}</b></span></div>`;
+  return `<style>
+  .dbox{font-size:14px;color:#14215a}
+  .dhd{display:flex;align-items:center;gap:12px;margin-bottom:14px}.dhd h3{margin:0;flex:1;font-size:20px}
+  .dhd>i{width:44px;height:44px;border-radius:50%;background:#3b6ef5;color:#fff;display:grid;place-items:center;font-style:normal}
+  .dbox .x{background:none;color:#14215a;border:0;font-size:20px}
+  .dinfo{display:grid;grid-template-columns:repeat(4,1fr);background:#edf3ff;border:1px solid #d5e2ff;border-radius:12px;padding:14px 0}
+  .dinfo>div{padding:0 14px;border-left:1px solid #c9d8fb}.dinfo>div:first-child{border:0}
+  .dbox small{display:block;color:#667399;font-size:12px}.dbox b{display:block}
+  .dbox h4{margin:14px 0 8px}
+  .dbox table{width:100%;border-collapse:collapse;border:1px solid #e6ebf7}
+  .dbox th{background:#3b6ef5;color:#fff;padding:10px}.dbox td{padding:10px;border:1px solid #e6ebf7;text-align:right}
+  .dbox td:nth-child(-n+3){text-align:center}.dbox td:nth-child(2){text-align:left}
+  .dsum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .dsum>div{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#edf3ff}
+  .dsum .ok{background:#eafaf1;color:#0f8a45}.dsum .debt{background:#fff4e5;color:#c76a00}
+  .dsum i{font-size:22px}.dsum b{font-size:17px;color:#14215a}
+  .dnote{background:#f3f6fd;border-radius:12px;padding:12px}
+  @media screen and (max-width:600px){.dinfo{grid-template-columns:1fr 1fr;gap:10px}.dinfo>div{border:0}.dsum{grid-template-columns:1fr}.dbox th,.dbox td{padding:7px 4px;font-size:12px}}
+  @media print{.dbox .x{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style>
+  <div class="dbox">
+    <div class="dhd"><i class="fa-solid fa-cart-shopping"></i><h3>Chi tiết đơn hàng</h3><button class="x" aria-label="Đóng" onclick="this.closest('dialog').close()">✕</button></div>
+    <div class="dinfo">${cell("Mã đơn hàng", code(o))}${cell("Khách hàng", esc(buyer(o)), `<small>☎ ${esc(o.buyer_phone || "Chưa có")}</small>`)}
+      ${cell("Ngày đặt", day(o.created_at))}${cell("Ngày giao", o.delivery_date ? day(o.delivery_date) : "—")}</div>
+    <h4>Danh sách sản phẩm</h4>
+    <table><tr><th>#</th><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+      <tr><td>1</td><td>${esc(pname(o))}</td><td>${o.qty}</td><td>${vnd(o.price)}</td><td>${vnd(t)}</td></tr></table>
+    <div class="dsum">${sum("", "sack-dollar", "Tổng tiền", t)}${sum("ok", "circle-check", "Đã thanh toán", o.paid)}${sum("debt", "clock", "Còn nợ", t - o.paid)}</div>
+    <div class="dnote"><small>Ghi chú · Người bán: ${esc(o.seller || "—")}</small>${esc(o.note || "Không có ghi chú")}</div>
+  </div>`;
+};
+const detail = (o) => {
+  const d = modal(`${detailHtml(o)}<form method="dialog" class="acts" style="justify-content:flex-end"><button class="ghost">✕ Đóng</button></form>`);
+  d.className = "wide";
+  d.style.width = "min(94vw,720px)";
+};
 
 function delivery(o) {
   const d = popup("Cập nhật giao hàng", `<div class="menu">${Object.entries(STATE).map(([k, [t]]) => `<button data-s="${k}">${t}${state(o) === k ? " ✓" : ""}</button>`).join("")}</div>`);
@@ -1830,6 +1864,163 @@ $("#q").oninput = (e) => {
   if (!box) return globalFilter?.(e);
   box.value = e.target.value;
   box.dispatchEvent(new Event("input"));
+};
+})();
+</script>
+<style>
+/* Bảng: đường kẻ dọc */
+#view table :is(th,td){border-right:1px solid #e6ebf7}
+#view table th{border-right-color:#ffffff40}
+#view table :is(th,td):last-child{border-right:0}
+/* Tiêu đề trang và thẻ số liệu */
+.ph h1{display:flex;align-items:center;gap:12px}
+.ph h1 i{width:44px;height:44px;margin:0;border-radius:12px;background:#e3ecff;display:grid;place-items:center;font-size:20px}
+#view .kv{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.ci{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--bd);color:var(--c);display:grid;place-items:center;font-size:18px}
+#view .kv b{margin:2px 0 0}
+@media(max-width:760px){.ci{width:32px;height:32px;font-size:14px}#view .kv b{font-size:16px}}
+/* Cài đặt */
+.cfg{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+.cfg nav button{display:block;width:100%;text-align:left;background:none;color:#14215a;border:0;margin-bottom:4px}
+.cfg nav button.on{background:#e3ecff;color:#2f5fe0;font-weight:700}
+.cfg nav i{width:28px}
+.cfg .panel{margin:0}.cfg summary{display:none}
+.co{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;margin-top:12px}
+.co .logo{border:2px dashed #a9c0fb;border-radius:12px;min-height:150px;display:grid;place-items:center;text-align:center;cursor:pointer;color:#667399}
+.co .logo img{max-width:140px;max-height:140px}
+.co label{display:grid;gap:4px;margin-bottom:10px;font-size:13px;color:#667399}
+@media(max-width:760px){.cfg,.co{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<script>
+(() => {
+// ===== Canh cột và thêm biểu tượng vào thẻ =====
+const MID = ["#","Mã đơn","Trạng thái","Ngày đặt","Ngày nhập","Ngày","Loại","Tồn kho","Số lượng","Thao tác","Điện thoại","Số điện thoại","Tháng"];
+const RIGHT = ["Tổng tiền","Đã thanh toán","Còn nợ","Giá bán","Giá vốn","Số tiền","Doanh thu","Lãi/lỗ","Thu","Chi"];
+const ICONS = [["đơn hàng","cart-shopping"],["giao","truck"],["phiếu","file-lines"],["sản phẩm","box"],["hàng","boxes-stacked"],["doanh thu","sack-dollar"],
+  ["lợi","chart-line"],["thu","arrow-down"],["chi","arrow-up"],["trả","hand-holding-dollar"],["nợ","clock"],["khách","users"],["cung","industry"],["tiền","coins"]];
+function polish() {
+  document.querySelectorAll("#view table").forEach((t) => {
+    const heads = [...(t.rows[0]?.cells || [])].map((c) => c.textContent.trim());
+    [...t.rows].forEach((r) => [...r.cells].forEach((c, i) => {
+      if (c.colSpan === 1) c.style.textAlign = MID.includes(heads[i]) ? "center" : RIGHT.includes(heads[i]) ? "right" : "left";
+    }));
+  });
+  document.querySelectorAll("#view .kv:not(:has(.ci))").forEach((k) => {
+    const name = k.querySelector(".mut").textContent.toLowerCase();
+    const icon = ICONS.find(([w]) => name.includes(w))?.[1] || "chart-simple";
+    k.insertAdjacentHTML("afterbegin", `<span class="ci"><i class="fa-solid fa-${icon}"></i></span>`);
+  });
+}
+new MutationObserver(polish).observe($("#view"), { childList: true, subtree: true });
+
+// ===== Biểu đồ cho Thu chi và Báo cáo =====
+function charts(el, title, type, labels, sets, pieTitle, pieNames, pieValues) {
+  el.querySelector(".fbar, .dc:not(.kv)").insertAdjacentHTML("beforebegin",
+    `<div class="dc s8"><h3>${title}</h3><div style="height:250px"><canvas></canvas></div></div>
+     <div class="dc s4"><h3>${pieTitle}</h3><div style="height:250px"><canvas></canvas></div></div>`);
+  setTimeout(() => {
+    const [a, b] = el.querySelectorAll("canvas");
+    (window.charts || []).forEach((c) => c.destroy());
+    window.charts = [
+      new Chart(a, { type, data: { labels, datasets: sets.map(([label, data, color]) => ({ label, data, borderColor: color, backgroundColor: color, borderRadius: 6, tension: .35 })) },
+        options: { maintainAspectRatio: false, animation: false, scales: { y: { ticks: { callback: (v) => money(v / 1e6) + " tr" } } } } }),
+      new Chart(b, { type: "doughnut", data: { labels: pieNames, datasets: [{ data: pieValues, backgroundColor: ["#3b6ef5","#ffa024"] }] },
+        options: { maintainAspectRatio: false, animation: false, cutout: "65%", plugins: { legend: { position: "bottom" } } } }),
+    ];
+  });
+}
+const baseCash = VIEWS["thu-chi"];
+VIEWS["thu-chi"] = () => {
+  const el = baseCash(), now = new Date();
+  const months = [5,4,3,2,1,0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const sum = (type, m) => D.cash.filter((c) => c.type === type && (!m || (new Date(c.created_at).getMonth() === m.getMonth() && new Date(c.created_at).getFullYear() === m.getFullYear())))
+    .reduce((s, c) => s + Number(c.amount), 0);
+  charts(el, "Biểu đồ thu chi", "line", months.map((m) => "T" + (m.getMonth() + 1)),
+    [["Thu", months.map((m) => sum("thu", m)), "#3b6ef5"], ["Chi", months.map((m) => sum("chi", m)), "#ffa024"]],
+    "Tỷ lệ thu chi", ["Thu","Chi"], [sum("thu"), sum("chi")]);
+  return el;
+};
+const baseReport = VIEWS["bao-cao"];
+VIEWS["bao-cao"] = () => {
+  const el = baseReport(), rows = [...D.report].sort((a, b) => a.month.localeCompare(b.month)).slice(-12);
+  const sum = (k) => rows.reduce((s, r) => s + Number(r[k]), 0);
+  charts(el, "Doanh thu theo tháng", "bar", rows.map((r) => r.month),
+    [["Doanh thu", rows.map((r) => r.revenue), "#3b6ef5"], ["Lợi nhuận", rows.map((r) => r.profit), "#2fbf71"]],
+    "Tổng quan", ["Giá vốn","Lãi gộp"], [sum("cogs"), Math.max(0, sum("revenue") - sum("cogs"))]);
+  return el;
+};
+
+// ===== Cài đặt =====
+let section = "";
+const baseSettings = VIEWS["cai-dat"];
+VIEWS["cai-dat"] = () => {
+  const [acc, perm] = baseSettings().children, admin = me.role === "admin";
+  const el = document.createElement("div");
+  el.className = "dirty dx";
+  const items = [admin && ["company","building","Thông tin công ty"], ["account","user","Tài khoản"],
+    admin && ["perm","user-shield","Phân quyền"], admin && ["backup","database","Sao lưu dữ liệu"]].filter(Boolean);
+  if (!items.some(([k]) => k === section)) section = items[0][0];
+  el.innerHTML = `<div class="ph"><h1><i class="fa-solid fa-gear"></i>Cài đặt</h1><span class="mut">Tùy chỉnh hệ thống theo nhu cầu của bạn</span></div>
+    <div class="cfg"><nav class="dc">${items.map(([k, i, n]) => `<button data-k="${k}"><i class="fa-solid fa-${i}"></i>${n}</button>`).join("")}</nav><div></div></div>`;
+  const body = el.querySelector(".cfg > div");
+  const panes = { account: acc };
+  acc.open = true;
+  if (admin) {
+    perm.open = true;
+    const co = document.createElement("div");
+    co.className = "dc";
+    co.innerHTML = `<h3>Thông tin công ty</h3><form class="co">
+      <label class="logo"><span>Tải logo lên</span><input type="file" accept="image/*" hidden></label>
+      <div>${[["name","Tên công ty"],["address","Địa chỉ"],["phone","Số điện thoại"],["email","Email"]]
+        .map(([n, t]) => `<label>${t}<input name="${n}" type="${n === "email" ? "email" : "text"}"></label>`).join("")}
+      <div class="acts" style="justify-content:flex-end"><button type="button" class="ghost" data-r>Đặt lại</button><button data-save disabled>Lưu thay đổi</button></div></div></form>`;
+    const f = co.querySelector("form");
+    let logo = null, saved = {};
+    const show = () => {
+      ["name","address","phone","email"].forEach((n) => (f.elements[n].value = saved[n] || ""));
+      logo = saved.logo || null;
+      preview();
+    };
+    const preview = () => (f.querySelector(".logo span").innerHTML = logo ? `<img src="${esc(logo)}" alt="Logo">` : `<i class="fa-solid fa-cloud-arrow-up fa-2x"></i><br>Tải logo lên`);
+    db.from("company").select("*").eq("id", 1).maybeSingle().then(({ data, error }) => {
+      if (error) return ask("Chưa đọc được thông tin công ty: " + error.message);
+      saved = data || {}; show(); f.querySelector("[data-save]").disabled = false;
+    });
+    f.querySelector("[type=file]").onchange = async (e) => {
+      try {
+        const img = await createImageBitmap(e.target.files[0]), k = Math.min(1, 256 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = img.width * k; c.height = img.height * k;
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        logo = c.toDataURL("image/png"); preview();
+      } catch { ask("Không đọc được ảnh này"); }
+    };
+    f.querySelector("[data-r]").onclick = show;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const v = { id: 1, ...Object.fromEntries(["name","address","phone","email"].map((n) => [n, f.elements[n].value.trim()])), logo };
+      try { await run(db.from("company").upsert(v).select().single()); saved = v; ask("Đã lưu thông tin công ty"); }
+      catch (err) { ask("Lỗi: " + err.message); }
+    };
+    const backup = document.createElement("div");
+    backup.className = "dc";
+    backup.innerHTML = `<h3>Sao lưu dữ liệu</h3><p class="mut">Tải về một file chứa dữ liệu đang hiển thị trong app.</p><button><i class="fa-solid fa-download"></i> Tải bản sao lưu</button>`;
+    backup.querySelector("button").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: "application/json" }));
+      a.download = "sao-luu-" + new Date().toLocaleDateString("en-CA") + ".json"; a.click();
+    };
+    Object.assign(panes, { company: co, perm, backup });
+  }
+  const open = (k) => {
+    section = k;
+    el.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", b.dataset.k === k));
+    body.replaceChildren(panes[k]);
+  };
+  el.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => open(b.dataset.k)));
+  open(section);
+  return el;
 };
 })();
 </script>
