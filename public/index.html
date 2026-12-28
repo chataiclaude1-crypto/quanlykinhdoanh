@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quản lý kinh doanh</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -125,6 +125,44 @@ dialog form.row>*{flex:1 1 100%}
   .panel table td{display:flex;justify-content:space-between;gap:10px;border:0;padding:8px 12px;font-size:13.5px}
   .panel table td:before{content:attr(data-label);color:#889;font-weight:500;flex:none}
   .panel table td:last-child{justify-content:flex-end}
+  }
+:root{--accent:#0d80f0;--orange:#ff8a1f}
+button{border-color:transparent;transition:transform .12s,filter .2s}
+button:active{transform:scale(.97)}
+button.ghost{border-color:var(--line)}
+.row>button:not(.ghost),.panel>button{background:var(--orange)}
+nav a.active{box-shadow:inset 3px 0 var(--orange)}
+#login-btn.loading{position:relative;color:transparent;pointer-events:none}
+#login-btn.loading:after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#logout{width:100%;margin-top:16px;background:#ffffff1a;color:#fff}
+.bell .badge{background:var(--orange)}
+#bar{display:none}
+dialog.side{margin:0 0 0 auto;padding:0;width:min(88vw,380px);height:100dvh;max-height:100dvh;border-radius:18px 0 0 18px;animation:slide .25s ease-out}
+@keyframes slide{from{transform:translateX(100%)}}
+.side>div{min-height:100%;padding:calc(16px + env(safe-area-inset-top)) 16px 24px}
+.note{padding:12px;border-radius:12px;background:#fff3e6;margin-top:10px}
+.note.read{background:#f3f5f9;color:#778}
+.note button{display:block;margin-top:8px;padding:5px 10px;font-size:12px}
+.state{background:var(--orange);margin-right:6px}
+.state.done{background:#16a34a}
+@media(max-width:760px){
+  main{padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+  #bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;box-shadow:0 -4px 20px #0a2a6e1a;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  #bar>*{flex:1;display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:11px;color:#667;background:none;border:0;text-decoration:none}
+  #bar i{font-size:19px}
+  #bar .active{color:var(--accent);font-weight:700}
+  #bar .active i{color:var(--orange)}
+  aside{background:#061a4788!important}
+  aside.open{align-items:flex-end}
+  aside .drawer{width:100%;max-width:none;height:auto;max-height:82dvh;border-radius:22px 22px 0 0;background:var(--side);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .side-promo,nav a.in-bar{display:none}
+  .kgrid{grid-template-columns:1fr 1fr;gap:10px}
+  .kcard{flex-direction:column;gap:6px;padding:12px}
+  .kicon{width:34px;height:34px;font-size:15px}
+  .kbody b{font-size:16px}
+  .panel table tr:has(th){display:none}
+}
 </style>
 </head>
 <body>
@@ -135,7 +173,7 @@ dialog form.row>*{flex:1 1 100%}
     <input name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="current-password" required>
     <button type="button" class="ghost" id="eye" aria-label="Ẩn hiện mật khẩu"><i class="fa-solid fa-eye"></i></button>
   </div>
-  <button>Đăng nhập</button>
+  <button id="login-btn">Đăng nhập</button>
   <p class="msg"></p>
 </form>
 <div id="app" class="app" hidden>
@@ -147,28 +185,28 @@ dialog form.row>*{flex:1 1 100%}
       <button id="close-menu"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <nav></nav>
-    <div class="side-promo">
-      <i class="fa-solid fa-arrow-trend-up"></i>
-      <b>Kinh doanh hiệu quả</b>
-      <small>Phát triển bền vững</small>
-    </div>
+        <button id="logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
   </div>
 </aside>
   <main>
     <header>
+      <h2 id="title"></h2>
+      <button id="bell" class="bell" aria-label="Thông báo"></button>
+    </header>
       <button id="menu" class="ghost"><i class="fa-solid fa-bars"></i></button>
       <h2 id="title"></h2>
       <button id="logout" class="ghost"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
     </header>
     <div id="view"></div>
   </main>
+  <div id="bar"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db = supabase.createClient("https://jcwbtakavjjakqlviudg.supabase.co", "sb_publishable_CdViu0-CEPGcxuwZe4sSRA_ephvlu5D");
 const $ = (s) => document.querySelector(s);
-const TABS = [["tong-quan","Dashboard","gauge-high"],["ban-hang","Đơn bán hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
+const TABS = [["tong-quan","Dashboard","gauge-high"],["ban-hang","Đơn Hàng","cart-shopping"],["san-pham","Hàng hóa","box"],
   ["nhap-hang","Nhập hàng","truck"],["thu-chi","Thu chi","wallet"],["cong-no","Công nợ","hand-holding-dollar"],
   ["bao-cao","Báo cáo","chart-column"],["khach-hang","Khách hàng","users"],["nha-cung-cap","Nhà cung cấp","industry"],["cai-dat","Cài đặt","gear"]];
 let D = {}, me = null;
@@ -245,7 +283,7 @@ function pickDate(input) {
 
 // ===== Form + bảng =====
 const MONEY = ["price", "cost", "paid", "amount"];
-function screen({ fields, save, heads = [], rows = [], edit, del, popup }) {
+function screen({ fields, save, heads = [], rows = [], edit, del, popup, extra }) {
   const box = document.createElement("div");
   box.className = "panel";
   box.innerHTML = `<form class="row"></form><table></table>`;
@@ -353,7 +391,7 @@ function trade(buy) {
   const list = (t, first) => [["", first], ...D[t].map((r) => [r.id, r.name])];
   const product = (id) => D.products.find((p) => p.id === id)?.name;
   const data = D.orders.filter((o) => (o.kind === "purchase") === buy);
-  return screen({ popup: true,
+  return screen({ popup: true, extra: buy ? null : deliveryButton,
     fields: [...(buy ? [] : [["kind","Loại","select",[["sale","Bán hàng"],["sale_return","Khách trả"]]]]),
       buy ? ["product_name","Tên sản phẩm (gõ mới hoặc chọn có sẵn)"] : ["product_id","Sản phẩm","select",list("products","Chọn sản phẩm")],
       ...(buy ? [] : [["buyer","Người mua"], ["buyer_phone","SĐT người mua (không bắt buộc)","tel"], ["seller","Người bán","select",[["","Người bán"], ...["Tân","Pháp","Linh","Tuấn"].map((n) => [n, n])]]]),
@@ -361,7 +399,7 @@ function trade(buy) {
       ["price", buy ? "Giá nhập" : "Giá bán","number",buy],
       ["paid", buy ? "Đã trả (trống = chưa trả)" : "Đã trả (trống = chưa trả)","number"],
       buy ? ["supplier_id","NCC","select",list("suppliers","Nhà cung cấp")] : ["delivery_date","Ngày giao","date"]],
-    save: async (v) => {
+    save: async (v, cur) => {
       for (const k in v) if (v[k] === "") delete v[k];
       if (buy) {
         if (!v.product_name) throw new Error("Hãy nhập hoặc chọn sản phẩm");
@@ -381,6 +419,7 @@ function trade(buy) {
       }
       v.price ??= D.products.find((p) => p.id === v.product_id)?.price;
       v.paid ??= 0;
+      if (cur) { Object.assign(cur, v); return run(db.from("orders").update(v).eq("id", cur.id)); }
       D.orders.unshift({ ...temp(), ...v });
       return run(db.from("orders").insert(v));
     },
@@ -522,6 +561,77 @@ function settings() {
   return wrap;
 }
 
+const daysLeft = (d) => Math.round((Date.parse(d) - Date.parse(new Date().toLocaleDateString("en-CA"))) / 864e5);
+const readSeen = () => { try { return JSON.parse(localStorage.getItem("seen:" + me.id)) || []; } catch { return []; } };
+
+function notices() {
+  const list = [];
+  if (can("ban-hang")) D.orders.filter((o) => o.kind === "sale" && !o.delivered && o.delivery_date).forEach((o) => {
+    const n = daysLeft(o.delivery_date);
+    if (n <= 2) list.push({ key: `g:${o.id}:${o.delivery_date}`,
+      text: `Đơn của ${o.buyer || "khách"} ${n < 0 ? `trễ giao ${-n} ngày` : n === 0 ? "cần giao hôm nay" : `cần giao sau ${n} ngày`}` });
+  });
+  if (can("san-pham")) D.products.filter((p) => p.stock < 5).forEach((p) =>
+    list.push({ key: `s:${p.id}:${p.stock}`, text: `${p.name} sắp hết hàng (còn ${p.stock})` }));
+  if (can("cong-no")) D.debts.filter((d) => d.type === "customer").forEach((d) =>
+    list.push({ key: `d:${d.id}:${d.amount}`, text: `${d.name} còn nợ ${money(d.amount)} đ` }));
+  return list;
+}
+
+function updateBell() {
+  const seen = readSeen(), n = notices().filter((x) => !seen.includes(x.key)).length;
+  $("#bell").innerHTML = `<i class="fa-solid fa-bell"></i>${n ? `<span class="badge">${n}</span>` : ""}`;
+}
+
+function openNotices() {
+  const d = modal("");
+  d.className = "side";
+  d.onclick = (e) => e.target === d && d.close();
+  const mark = (keys) => {
+    try { localStorage.setItem("seen:" + me.id, JSON.stringify([...new Set([...readSeen(), ...keys])])); } catch {}
+    updateBell(); draw();
+  };
+  const draw = () => {
+    const seen = readSeen(), list = notices();
+    d.innerHTML = `<div><div class="row" style="justify-content:space-between"><b>Thông báo</b><button class="ghost" data-x>Đóng</button></div>
+      <button data-all>Đánh dấu đã xem tất cả</button>
+      ${list.map((x, i) => `<div class="note ${seen.includes(x.key) ? "read" : ""}">${esc(x.text)}
+        ${seen.includes(x.key) ? "" : `<button data-i="${i}">Đã xem</button>`}</div>`).join("") || "<p>Chưa có thông báo</p>"}</div>`;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("[data-all]").onclick = () => mark(list.map((x) => x.key));
+    d.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => mark([list[b.dataset.i].key])));
+  };
+  draw();
+}
+
+function deliveryButton(o, td) {
+  if (o.kind !== "sale") return;
+  const b = document.createElement("button");
+  b.className = "state" + (o.delivered ? " done" : "");
+  b.textContent = o.delivered ? "Đã giao" : "Chưa giao";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await run(db.from("orders").update({ delivered: !o.delivered }).eq("id", o.id).select().single());
+      await load(); render();
+    } catch (e) { b.disabled = false; ask("Lỗi: " + e.message); }
+  };
+  td.append(b);
+}
+
+function orderView() {
+  const sales = D.orders.filter((o) => o.kind === "sale");
+  const done = sales.filter((o) => o.delivered).length;
+  const total = D.orders.filter((o) => o.kind !== "purchase")
+    .reduce((s, o) => s + (o.kind === "sale_return" ? -1 : 1) * o.qty * o.price, 0);
+  const el = document.createElement("div");
+  el.innerHTML = `<div class="kgrid" style="margin-top:14px">${[["Tổng đơn", sales.length], ["Chưa giao", sales.length - done],
+    ["Đã giao", done], ["Tổng tiền", money(total) + " đ"]]
+    .map(([t, v]) => `<div class="kcard"><div class="kbody"><small>${t}</small><b>${v}</b></div></div>`).join("")}</div>`;
+  el.append(trade(false));
+  return el;
+}
+
 const VIEWS = {
      /* MỚI */
   "tong-quan": () => {
@@ -546,12 +656,6 @@ const VIEWS = {
     el.innerHTML = `
    <div class="dhead">
         <small>Tổng quan tình hình kinh doanh của bạn</small>
-        <div class="dhead-tools">
-          <select class="proj-filter"><option>Tất cả dự án</option></select>
-          <button class="bell" id="bell-btn"><i class="fa-solid fa-bell"></i>${alertCount ? `<span class="badge">${alertCount}</span>` : ""}</button>
-          <div class="avatar" title="${esc(me.name)}">${initials}</div>
-        </div>
-      </div>
       <div class="row" style="margin:12px 0 0">${[[1,"Tháng này"],[3,"Quý này"],[12,"Năm nay"]].map(([v, n]) =>
         `<button data-p="${v}" class="${v === p ? "" : "ghost"}">${n}</button>`).join("")}</div>
       <div class="kgrid">
@@ -586,7 +690,6 @@ const VIEWS = {
       </div>`;
 
    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { window.period = +b.dataset.p; render(); }));
-    el.querySelector("#bell-btn").onclick = () => el.querySelector("#alert-panel").scrollIntoView({ behavior: "smooth" });
     setTimeout(() => {
       (window.charts || []).forEach((c) => c.destroy());
       const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
@@ -603,7 +706,7 @@ const VIEWS = {
     });
     return el;
   },
-  "ban-hang": () => trade(false),
+    "ban-hang": orderView,
   "nhap-hang": () => trade(true),
   "khach-hang": () => partner("customers", "khách hàng"),
   "nha-cung-cap": () => partner("suppliers", "nhà cung cấp"),
@@ -627,13 +730,26 @@ const VIEWS = {
   "cai-dat": settings,
 };
 
+let lastTab;
 function render() {
   if (!me) return;
   const allowed = TABS.filter(([id]) => id === "cai-dat" || can(id));
   const [id, name] = allowed.find((t) => "#" + t[0] === location.hash) || allowed[0];
-  $("nav").innerHTML = allowed.map(([i, n, icon]) => `<a href="#${i}" class="${i === id ? "active" : ""}"><i class="fa-solid fa-${icon}"></i>${n}</a>`).join("");
+  const main = ["tong-quan", "ban-hang", "san-pham"];
+  const link = ([i, n, icon], cls = "") => `<a href="#${i}" class="${cls} ${i === id ? "active" : ""}"><i class="fa-solid fa-${icon}"></i>${n}</a>`;
+  $("nav").innerHTML = allowed.map((t) => link(t, main.includes(t[0]) ? "in-bar" : "")).join("");
+  $("#bar").innerHTML = allowed.filter((t) => main.includes(t[0]))
+    .map(([i, n, icon]) => link([i, i === "ban-hang" ? "Bán hàng" : n, icon])).join("") +
+    `<button id="more" class="${main.includes(id) ? "" : "active"}"><i class="fa-solid fa-bars"></i>Thêm</button>`;
+  $("#more").onclick = () => $("aside").classList.add("open");
   $("#title").textContent = name;
   $("#view").replaceChildren(VIEWS[id]());
+  if (lastTab !== id) {
+    $("#view").animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 180);
+    scrollTo(0, 0);
+    lastTab = id;
+  }
+  updateBell();
   $("aside").classList.remove("open");
 }
 
@@ -659,11 +775,19 @@ form.onsubmit = async (e) => {
   e.preventDefault();
   if (busy) return;
   busy = true;
-  form.querySelector(".msg").textContent = "Đang đăng nhập...";
-  const { error } = await db.auth.signInWithPassword({ email: form.elements.user.value.trim().toLowerCase() + "@app.local", password: pin.value });
-  if (error) { form.querySelector(".msg").textContent = "Sai tên đăng nhập hoặc mật khẩu"; pin.value = ""; }
-  else { await start(); }
-  busy = false;
+  const btn = $("#login-btn"), msg = form.querySelector(".msg");
+  btn.classList.add("loading");
+  msg.textContent = "";
+  try {
+    const { error } = await db.auth.signInWithPassword({ email: form.elements.user.value.trim().toLowerCase() + "@app.local", password: pin.value });
+    if (error) { msg.textContent = "Sai tên đăng nhập hoặc mật khẩu"; pin.value = ""; }
+    else await start();
+  } catch (err) {
+    msg.textContent = "Lỗi kết nối, vui lòng thử lại";
+  } finally {
+    btn.classList.remove("loading");
+    busy = false;
+  }
 };
 pin.oninput = () => {
   pin.value = pin.value.replace(/\D/g, "");
@@ -674,7 +798,7 @@ $("#eye").onclick = () => {
   $("#eye i").classList.toggle("fa-eye-slash");
 };
 $("#logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
-$("#menu").onclick = () => $("aside").classList.toggle("open");
+$("#bell").onclick = openNotices;
 $("#close-menu").onclick = () => $("aside").classList.remove("open");
 $("aside").addEventListener("click", (e) => { if (e.target === $("aside")) $("aside").classList.remove("open"); });
 window.onhashchange = render;
@@ -684,6 +808,7 @@ db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, () =
   timer = setTimeout(async () => {
     if (!me) return;
     await load();
+    updateBell();
     if (!$("#view .dirty") && !$("dialog")) render();
   }, 300);
 }).subscribe();
