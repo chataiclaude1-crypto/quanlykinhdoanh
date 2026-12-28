@@ -1547,5 +1547,63 @@ window.onhashchange = render;
 form.querySelector("h2").textContent = "Đăng nhập hệ thống";
 form.querySelector(".lsub").textContent = "Vui lòng nhập thông tin để tiếp tục";
 </script>
+<link rel="preconnect" href="https://jcwbtakavjjakqlviudg.supabase.co" crossorigin>
+<style>
+#login-btn.loading{color:#fff;opacity:.75}
+#login-btn.loading:after{content:none}
+</style>
+<script>
+(() => {
+const key = () => "cache:" + me.id;
+
+// Mỗi lần tải xong dữ liệu thì lưu lại để lần sau hiện ngay
+const baseLoad = load;
+load = async () => {
+  await baseLoad();
+  try { localStorage.setItem(key(), JSON.stringify({ me, D })); } catch {}
+};
+
+start = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return;
+  const id = session.user.id;
+  let cache;
+  try { cache = JSON.parse(localStorage.getItem("cache:" + id)); } catch {}
+  const profile = () => run(db.from("profiles").select("*").eq("id", id).single());
+
+  try {
+    if (cache) ({ me, D } = cache);
+    else {
+      me = await profile();
+      D = Object.fromEntries(["products","customers","suppliers","orders","cash","profiles","debts","report"].map((n) => [n, []]));
+    }
+  } catch (e) {
+    me = null;
+    $("#login .msg").textContent = "Không tải được: " + e.message;
+    return;
+  }
+
+  $("#login").hidden = true;
+  $("#app").hidden = false;
+  render();
+
+  // Cập nhật dữ liệu mới ở phía sau
+  (async () => {
+    try {
+      me = await profile();
+      await load();
+      if (!$("#view .dirty") && !$("dialog")) render();
+    } catch (e) { ask("Không tải được dữ liệu mới: " + e.message); }
+  })();
+};
+
+// Đăng xuất thì xóa dữ liệu đã lưu trên máy
+$("#logout").onclick = async () => {
+  try { localStorage.removeItem(key()); } catch {}
+  await db.auth.signOut();
+  location.reload();
+};
+})();
+</script>
 </body>
 </html>
