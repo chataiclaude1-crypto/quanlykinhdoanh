@@ -2025,37 +2025,61 @@ VIEWS["cai-dat"] = () => {
 })();
 </script>
 <style>
-dialog.fm{width:min(96vw,920px);max-height:94dvh;padding:0;overflow:hidden;color:#14215a}
+dialog.fm{width:min(96vw,1040px);max-height:94dvh;padding:0;overflow:hidden;color:#14215a;border-radius:18px}
+dialog.fm.sm{width:min(96vw,580px)}
 .fm form{display:flex;flex-direction:column;max-height:94dvh}
-.fm-h{display:flex;gap:14px;align-items:center;padding:16px 20px;border-bottom:1px solid #e6ebf7}
-.fm-h>i{width:48px;height:48px;border-radius:50%;background:#3b6ef5;color:#fff;display:grid;place-items:center;font-size:20px}
-.fm-h div{flex:1}.fm-h h3{margin:0}.fm-h small{color:#667399}
-.fm-h button{background:none;color:#14215a;font-size:20px}
-.fm-b{overflow:auto;padding:16px 20px}.fm h4{margin:0 0 10px;color:#2447b8}
-.fm-a{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px;border-top:1px solid #e6ebf7}
-.fm label{display:grid;gap:4px;font-size:13px;margin-bottom:10px}.fm input,.fm select,.fm textarea{width:100%;min-width:0}
-.fm textarea{font:inherit;border:1px solid #e6ebf7;border-radius:10px;padding:10px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-.pick{display:grid;grid-template-columns:1fr 90px auto;gap:8px;margin-bottom:10px}
-.scroll{overflow-x:auto}.fm table{min-width:560px}
-.fm th{background:#3b6ef5;color:#fff;font-size:13px}.fm td,.fm th{border:1px solid #e6ebf7;white-space:nowrap}
-.fm td input{width:110px;padding:6px}
-.sumbox{background:#e3ecff;border-radius:12px;padding:14px;text-align:right}.sumbox b{display:block;font-size:24px;color:#1d3fc4}
+.fm-h{display:flex;gap:14px;align-items:center;padding:16px 22px;border-bottom:1px solid #e6ebf7}
+.fm-h>i{width:52px;height:52px;border-radius:50%;background:#3b6ef5;color:#fff;display:grid;place-items:center;font-size:22px}
+.fm-h div{flex:1}.fm-h h3{margin:0;font-size:21px}.fm-h small{color:#667399}
+.fm-h button{background:none;color:#14215a;font-size:22px}
+.fm-b{overflow:auto;padding:14px 22px;min-height:0}
+.fm h4{margin:4px 0 10px;font-size:15px}.fm h4 i{color:#3b6ef5;width:26px}
+.fm-a{display:flex;justify-content:flex-end;gap:10px;padding:12px 22px;border-top:1px solid #e6ebf7}
+.fm label{display:grid;gap:3px;font-size:13px;margin-bottom:10px;align-content:start}
+.fm em{color:#e5484d;font-style:normal}
+.fm input,.fm select,.fm textarea{width:100%;min-width:0;padding:8px 12px;border:1px solid #dbe3f6;border-radius:9px;font:inherit;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.split>div+div{border-left:1px solid #e6ebf7;padding-left:16px}
+.add{display:flex;gap:8px;align-items:end}.add label{flex:1}.add>button{margin-bottom:10px;white-space:nowrap}
+.fm button.soft{background:#edf3ff;color:#2f5fe0;border:1px solid #c9d8fb}
+.fm select.st{background:#fff4e0;color:#c76a00;font-weight:700}
+.sfx{display:flex;border:1px solid #dbe3f6;border-radius:9px;overflow:hidden}.sfx input{border:0}
+.sfx:after{content:attr(data-s);padding:8px 12px;background:#f5f7fd;color:#667399}
+.pick{display:grid;grid-template-columns:1fr 100px auto;gap:8px;margin-bottom:10px}
+.scroll{overflow-x:auto}.fm table{width:100%;min-width:640px;border-collapse:collapse;font-size:13px}
+.fm th{background:#3b6ef5;color:#fff;padding:9px}.fm td{padding:6px 9px;text-align:center;white-space:nowrap}
+.fm th,.fm td{border:1px solid #e6ebf7}
+.fm td.l{text-align:left}.fm td.r{text-align:right}.fm td input{width:110px}
+.fm td img,.ph0{width:38px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px;display:inline-grid;place-items:center;background:#eef2fc}
+.fm button.del{background:#fff;color:#d93c43;border:1px solid #ffd5d7;padding:5px 10px}
+.box{border:1px solid #dbe3f6;border-radius:12px;padding:12px;margin-top:12px;background:#f8faff}
+.sline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.sline .sfx,.sline input{max-width:200px;background:#fff}
+.tt{background:#e3ecff;border-radius:8px;padding:8px 10px;font-weight:700}.tt b{font-size:22px;color:#1d3fc4}
+.drop{border:2px dashed #a9c0fb;border-radius:12px;text-align:center;padding:14px;cursor:pointer;color:#667399;justify-items:center}
+.drop img{max-width:100%;max-height:120px}
+.tg{display:flex!important;gap:10px;align-items:center}.tg input{width:20px;height:20px}
 .pimg{width:42px;height:42px;border-radius:8px;object-fit:cover;background:#eef2fc;display:inline-grid;place-items:center;cursor:pointer;color:#667399}
-@media(max-width:640px){.two{grid-template-columns:1fr}.pick{grid-template-columns:1fr 70px}.pick button{grid-column:1/-1}}
+.dk{grid-column:span 4!important}
+.due{background:#ffefd9;color:#c76a00;border:0;border-radius:999px;padding:3px 12px;font-size:12px}
+#view td button.due{background:#ffefd9;color:#c76a00}
+@media(max-width:700px){.g2{grid-template-columns:1fr}.split>div+div{border:0;padding:0}.pick{grid-template-columns:1fr 70px}.pick button{grid-column:1/-1}.dk{grid-column:span 12!important}}
 </style>
 
 <script>
 (() => {
 const vnd = (n) => money(n) + " ₫";
 const today = () => new Date().toLocaleDateString("en-CA");
-const field = (label, name, attrs = "") => `<label>${label}<input name="${name}" ${attrs}></label>`;
-const list = (id, values) => `<datalist id="${id}">${[...new Set(values.filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join("")}</datalist>`;
+const inp = (label, name, attrs = "") => `<label><span>${label}</span><input name="${name}" ${attrs}></label>`;
+const unitBox = (suffix, label, name, attrs) => `<label><span>${label}</span><span class="sfx" data-s="${suffix}"><input type="number" min="0" name="${name}" ${attrs}></span></label>`;
+const list = (id, a) => `<datalist id="${id}">${[...new Set(a.filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join("")}</datalist>`;
+const head = (icon, t) => `<h4><i class="fa-solid fa-${icon}"></i>${t}</h4>`;
+const REQ = "<em>*</em>";
 
-function shell(icon, title, body, saveText, save) {
-  const d = modal(`<form><div class="fm-h"><i class="fa-solid fa-${icon}"></i><div><h3>${title}</h3><small>Nhập thông tin bên dưới</small></div><button type="button" data-x>✕</button></div>
-    <div class="fm-b">${body}</div><div class="fm-a"><button type="button" class="ghost" data-x>✕ Hủy bỏ</button><button data-ok>✓ ${saveText}</button></div></form>`);
-  d.className = "fm";
+function shell(icon, title, sub, body, saveText, save, small) {
+  const d = modal(`<form><div class="fm-h"><i class="fa-solid fa-${icon}"></i><div><h3>${title}</h3><small>${sub}</small></div><button type="button" data-x>✕</button></div>
+    <div class="fm-b">${body}</div><div class="fm-a"><button type="button" class="soft" data-x>✕ Hủy bỏ</button><button data-ok>✓ ${saveText}</button></div></form>`);
+  d.className = small ? "fm sm" : "fm";
   d.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => d.close()));
   const f = d.querySelector("form");
   f.onsubmit = async (e) => {
@@ -2068,59 +2092,76 @@ function shell(icon, title, body, saveText, save) {
   return f;
 }
 
-// ===== Đơn hàng (buy = false) và phiếu nhập (buy = true) =====
+// Thêm nhanh khách hàng / nhà cung cấp
+function partner(table, label, done) {
+  shell("user-plus", "Thêm " + label, "Nhập thông tin bên dưới", inp("Tên " + REQ, "name", "required") + inp("Số điện thoại", "phone") + inp("Địa chỉ", "address"), "Lưu",
+    async (f) => done(await run(db.from(table).insert(Object.fromEntries(new FormData(f))).select().single())), true);
+}
+
+// ===== Đơn hàng (buy=false) và phiếu nhập (buy=true) =====
 function trade(buy) {
   const items = [];
-  const partner = buy
-    ? `<h4>Thông tin nhà cung cấp</h4><label>Nhà cung cấp *<select name="supplier_id" required><option value="">Chọn nhà cung cấp</option>${D.suppliers.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
-       ${field("Số điện thoại", "phone", "readonly")}${field("Địa chỉ", "address", "readonly")}`
-    : `<h4>Thông tin khách hàng</h4>${field("Khách hàng *", "buyer", 'list="l-buyer" required')}${list("l-buyer", D.customers.map((c) => c.name))}
-       ${field("Số điện thoại", "phone", 'type="tel"')}${field("Địa chỉ", "address")}
-       ${field("Người bán *", "seller", 'list="l-seller" required')}${list("l-seller", ["Tân","Pháp","Linh","Tuấn", ...D.orders.map((o) => o.seller)])}
-       <button type="button" class="ghost" data-kh>+ Lưu khách hàng mới</button>`;
-  const f = shell(buy ? "truck" : "cart-shopping", buy ? "Thêm phiếu nhập" : "Thêm đơn hàng mới", `
-    <div class="two"><div>${partner}</div><div><h4>${buy ? "Thông tin phiếu nhập" : "Thông tin đơn hàng"}</h4>
-      ${field(buy ? "Ngày nhập *" : "Ngày đặt hàng *", "date", `type="date" value="${today()}" required`)}
-      ${buy ? "" : `${field("Ngày giao hàng *", "delivery_date", `type="date" value="${today()}" required`)}
-      <label>Trạng thái<select name="state"><option value="wait">Chưa giao</option><option value="ship">Đang giao</option><option value="done">Đã giao</option></select></label>`}
-      <label>Ghi chú<textarea name="note" rows="3"></textarea></label></div></div>
-    <h4>Danh sách sản phẩm</h4>
-    <div class="pick"><input data-p list="l-prod" placeholder="Tìm sản phẩm..."><input data-q type="number" min="1" value="1"><button type="button" data-add-line>+ Thêm sản phẩm</button></div>
-    ${list("l-prod", D.products.map((p) => p.name))}
+  const noteBox = `<label><span>Ghi chú</span><textarea name="note" rows="2" placeholder="Nhập ghi chú..."></textarea></label>`;
+  const dateIn = (label, name) => inp(label, name, `type="date" value="${today()}" required`);
+  const top = buy
+    ? `${head("file-lines", "Thông tin phiếu nhập")}<div class="g2">
+        <div class="add"><label><span>Nhà cung cấp ${REQ}</span><select name="supplier_id" required><option value="">Chọn nhà cung cấp</option>${D.suppliers.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label><button type="button" class="soft" data-new>+ Thêm NCC</button></div>
+        ${dateIn("Ngày nhập " + REQ, "date")}
+        ${inp("Số phiếu nhập " + REQ, "receipt_no", `required value="PN-${String(new Set(D.orders.filter((o) => o.kind === "purchase").map((o) => o.receipt_no || o.id)).size + 1).padStart(5, "0")}"`)}${noteBox}</div>`
+    : `<div class="g2 split"><div>${head("user", "Thông tin khách hàng")}
+        <div class="add">${inp("Khách hàng " + REQ, "buyer", 'list="l-buyer" required placeholder="🔍 Chọn khách hàng..."')}<button type="button" class="soft" data-new>+ Thêm KH</button></div>${list("l-buyer", D.customers.map((c) => c.name))}
+        ${inp("📞 Số điện thoại", "phone", 'type="tel"')}${inp("📍 Địa chỉ", "address")}
+        ${inp("👤 Người bán " + REQ, "seller", 'list="l-seller" required')}${list("l-seller", ["Tân","Pháp","Linh","Tuấn", ...D.orders.map((o) => o.seller)])}</div>
+      <div>${head("calendar-days", "Thông tin đơn hàng")}<div class="g2">${dateIn("Ngày đặt hàng", "date")}${dateIn("Ngày giao hàng", "delivery_date")}
+        <label><span>Trạng thái</span><select name="state" class="st"><option value="wait">🕒 Chưa giao</option><option value="ship">🚚 Đang giao</option><option value="done">✅ Đã giao</option></select></label>${noteBox}</div></div></div>`;
+  const summary = `<div class="box">${head("calculator", buy ? "Tổng kết" : "Tổng kết đơn hàng")}
+    <div class="sline"><span>Tổng tiền hàng:</span><b data-sub></b></div>
+    <div class="sline"><span>Giảm giá:</span><span class="sfx" data-s="đ"><input type="number" min="0" name="discount" value="0"></span></div>
+    <div class="sline"><span>Đã trả:</span><span class="sfx" data-s="đ"><input type="number" min="0" name="paid" value="0"></span></div>
+    <div class="sline tt"><span>Thành tiền:</span><b data-total></b></div></div>`;
+  const f = shell(buy ? "truck-ramp-box" : "cart-shopping", buy ? "Thêm phiếu nhập" : "Thêm đơn hàng mới",
+    buy ? "Nhập thông tin phiếu nhập hàng" : "Nhập thông tin đơn hàng để tạo mới", `${top}
+    ${head("box", "Danh sách sản phẩm")}
+    <div class="pick"><input data-p list="l-prod" placeholder="🔍 Tìm kiếm sản phẩm..."><input data-q type="number" min="1" value="1" aria-label="Số lượng"><button type="button" data-line>+ Thêm sản phẩm</button></div>
+    ${list("l-prod", D.products.filter((p) => buy || p.active !== false).map((p) => p.name))}
     <div class="scroll"><table></table></div>
-    <div class="two" style="margin-top:12px">${field("Đã trả", "paid", 'type="number" min="0" value="0"')}<div class="sumbox">${buy ? "Tổng tiền nhập" : "Thành tiền"}<b data-total></b></div></div>`,
+    ${buy ? summary : `<div class="g2"><div class="box">${head("note-sticky", "Ghi chú chung")}<textarea name="note2" rows="4" placeholder="Nhập ghi chú chung cho đơn hàng..."></textarea></div>${summary}</div>`}`,
   buy ? "Lưu phiếu nhập" : "Lưu đơn hàng", async () => {
     if (!items.length) throw new Error("Hãy thêm ít nhất một sản phẩm");
-    const v = Object.fromEntries(new FormData(f));
+    const v = Object.fromEntries(new FormData(f)), discount = Number(v.discount), all = sum();
+    if (discount > all) throw new Error("Giảm giá lớn hơn tổng tiền");
+    const ratio = all ? (all - discount) / all : 1;
+    const prices = items.map((x) => Math.round(x.price * ratio));
     let left = Number(v.paid);
-    if (left > sum()) throw new Error("Số tiền đã trả lớn hơn tổng tiền");
+    if (left > items.reduce((s, x, i) => s + x.qty * prices[i], 0)) throw new Error("Số tiền đã trả lớn hơn thành tiền");
     for (const x of items) if (!x.id) {
       const p = await run(db.from("products").insert({ name: x.name, price: x.price, cost: x.price, stock: 0 }).select().single());
       D.products.unshift(p); x.id = p.id;
     }
-    const rows = items.map((x) => {
-      const paid = Math.min(left, x.qty * x.price);
+    const note = [v.note, v.note2, discount ? "Giảm giá " + vnd(discount) : ""].filter(Boolean).join(" · ") || null;
+    await run(db.from("orders").insert(items.map((x, i) => {
+      const paid = Math.min(left, x.qty * prices[i]);
       left -= paid;
-      return { product_id: x.id, qty: x.qty, price: x.price, paid, note: v.note || null,
+      return { product_id: x.id, qty: x.qty, price: prices[i], paid, note,
         ...(v.date !== today() && { created_at: new Date(v.date + "T12:00:00").toISOString() }),
-        ...(buy ? { kind: "purchase", supplier_id: v.supplier_id }
+        ...(buy ? { kind: "purchase", supplier_id: v.supplier_id, receipt_no: v.receipt_no }
           : { kind: "sale", buyer: v.buyer.trim(), buyer_phone: v.phone, buyer_address: v.address, seller: v.seller,
               delivery_date: v.delivery_date, delivered: v.state === "done", shipping: v.state === "ship" }) };
-    });
-    await run(db.from("orders").insert(rows));
+    })));
   });
   const el = f.elements, table = f.querySelector("table"), pick = f.querySelector("[data-p]"), qty = f.querySelector("[data-q]");
   const sum = () => items.reduce((s, x) => s + x.qty * x.price, 0);
   const totals = () => {
-    f.querySelector("[data-total]").textContent = vnd(sum());
+    f.querySelector("[data-sub]").textContent = vnd(sum());
+    f.querySelector("[data-total]").textContent = vnd(Math.max(0, sum() - Number(el.discount.value)));
     items.forEach((x, i) => (table.rows[i + 1].cells[5].textContent = vnd(x.qty * x.price)));
   };
   const draw = () => {
-    table.innerHTML = `<tr><th>#</th><th>Sản phẩm</th><th>Đơn vị</th><th>${buy ? "Đơn giá nhập" : "Đơn giá"}</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr>` +
-      items.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.name)}</td><td>${esc(x.unit || "—")}</td>
+    table.innerHTML = `<tr><th>#</th><th>Sản phẩm</th><th>Đơn vị</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th>Thao tác</th></tr>` +
+      (items.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${x.image ? `<img src="${esc(x.image)}" alt="">` : '<span class="ph0">📦</span>'}${esc(x.name)}</td><td>${esc(x.unit || "—")}</td>
         <td><input type="number" min="0" required data-i="${i}" data-k="price" value="${x.price}"></td>
         <td><input type="number" min="1" required data-i="${i}" data-k="qty" value="${x.qty}"></td>
-        <td></td><td><button type="button" class="ghost" data-del="${i}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("");
+        <td class="r"></td><td><button type="button" class="del" data-del="${i}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join(""));
     table.querySelectorAll("[data-k]").forEach((n) => (n.oninput = () => { items[n.dataset.i][n.dataset.k] = Number(n.value); totals(); }));
     table.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { items.splice(b.dataset.del, 1); draw(); }));
     totals();
@@ -2128,28 +2169,20 @@ function trade(buy) {
   const addLine = () => {
     const name = pick.value.trim(), p = D.products.find((x) => x.name.toLowerCase() === name.toLowerCase());
     if (!name || (!p && !buy)) return ask("Hãy chọn sản phẩm có trong danh sách");
-    items.push({ id: p?.id, name: p?.name || name, unit: p?.unit, qty: Math.max(1, Number(qty.value)), price: Number((buy ? p?.cost : p?.price) || 0) });
+    items.push({ id: p?.id, name: p?.name || name, unit: p?.unit, image: p?.image, qty: Math.max(1, Number(qty.value)), price: Number((buy ? p?.cost : p?.price) || 0) });
     pick.value = ""; qty.value = 1; draw();
   };
-  f.querySelector("[data-add-line]").onclick = addLine;
+  f.querySelector("[data-line]").onclick = addLine;
   pick.onkeydown = qty.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addLine(); } };
-  if (buy) el.supplier_id.onchange = () => {
-    const s = D.suppliers.find((x) => String(x.id) === el.supplier_id.value);
-    el.phone.value = s?.phone || ""; el.address.value = s?.address || "";
+  el.discount.oninput = totals;
+  f.querySelector("[data-new]").onclick = () => buy
+    ? partner("suppliers", "nhà cung cấp", (s) => { el.supplier_id.add(new Option(s.name, s.id, true, true)); })
+    : partner("customers", "khách hàng", (c) => { el.buyer.value = c.name; el.phone.value = c.phone || ""; el.address.value = c.address || ""; });
+  if (!buy) el.buyer.onchange = () => {
+    const c = D.customers.find((x) => x.name === el.buyer.value);
+    el.phone.value = c?.phone || "";
+    el.address.value = c?.address || D.orders.find((o) => o.buyer === el.buyer.value && o.buyer_address)?.buyer_address || "";
   };
-  else {
-    el.buyer.onchange = () => {
-      const c = D.customers.find((x) => x.name === el.buyer.value);
-      el.phone.value = c?.phone || "";
-      el.address.value = c?.address || D.orders.find((o) => o.buyer === el.buyer.value && o.buyer_address)?.buyer_address || "";
-    };
-    f.querySelector("[data-kh]").onclick = async () => {
-      const name = el.buyer.value.trim();
-      if (!name || D.customers.some((c) => c.name === name)) return ask("Nhập tên khách hàng chưa có trong danh sách");
-      try { D.customers.unshift(await run(db.from("customers").insert({ name, phone: el.phone.value || null, address: el.address.value || null }).select().single())); ask("Đã lưu khách hàng"); }
-      catch (e) { ask("Lỗi: " + e.message); }
-    };
-  }
   draw();
 }
 
@@ -2157,24 +2190,29 @@ function trade(buy) {
 function product(p) {
   let image = p?.image || null;
   const val = (k, d = "") => `value="${esc(p?.[k] ?? d)}"`;
-  const f = shell("box", p ? "Sửa sản phẩm" : "Thêm sản phẩm", `<div class="two">
-      ${field("Tên sản phẩm *", "name", `required ${val("name")}`)}${field("Danh mục", "category", `list="l-cat" ${val("category")}`)}
-      ${field("Đơn vị *", "unit", `list="l-unit" required ${val("unit")}`)}${field("Tồn kho", "stock", `type="number" ${val("stock", 0)}`)}
-      ${field("Giá nhập (đ)", "cost", `type="number" min="0" ${val("cost", 0)}`)}${field("Giá bán (đ) *", "price", `type="number" min="0" required ${val("price", 0)}`)}</div>
-    ${list("l-cat", D.products.map((x) => x.category))}${list("l-unit", ["Cái","Chiếc","Hộp","Thùng","Kg","Bộ"])}
-    <label>Mô tả<textarea name="description" rows="3">${esc(p?.description || "")}</textarea></label>
-    <div class="two"><label>Ảnh sản phẩm (JPG, PNG tối đa 2MB)<input type="file" accept="image/png,image/jpeg"></label><div data-view></div></div>`,
+  const units = [...new Set(["Cái","Chiếc","Hộp","Thùng","Kg","Bộ", p?.unit].filter(Boolean))];
+  const f = shell("box", p ? "Sửa sản phẩm" : "Thêm sản phẩm", "Nhập thông tin sản phẩm mới", `${head("cube", "Thông tin sản phẩm")}<div class="g2">
+      ${inp("Tên sản phẩm " + REQ, "name", `required placeholder="Nhập tên sản phẩm..." ${val("name")}`)}
+      <label><span>Đơn vị tính ${REQ}</span><select name="unit" required><option value="">Chọn đơn vị</option>${units.map((u) => `<option ${u === p?.unit ? "selected" : ""}>${esc(u)}</option>`).join("")}</select></label>
+      ${inp("Danh mục", "category", `list="l-cat" placeholder="Chọn danh mục" ${val("category")}`)}
+      ${unitBox("đ", "Giá bán " + REQ, "price", `required ${val("price", 0)}`)}
+      ${unitBox("đ", "Giá vốn", "cost", val("cost", 0))}
+      <label><span>Mô tả</span><textarea name="description" rows="2" placeholder="Nhập mô tả sản phẩm...">${esc(p?.description || "")}</textarea></label>
+      <label class="drop"><span data-view></span><input type="file" accept="image/png,image/jpeg" hidden></label>
+      ${unitBox("sản phẩm", p ? "Tồn kho" : "Tồn kho ban đầu", "stock", val("stock", 0))}</div>
+    <label class="tg"><input type="checkbox" name="active" ${p?.active === false ? "" : "checked"}>Hoạt động</label>${list("l-cat", D.products.map((x) => x.category))}`,
   "Lưu sản phẩm", async () => {
     const v = Object.fromEntries(new FormData(f));
     ["stock","cost","price"].forEach((k) => (v[k] = Number(v[k])));
     v.image = image;
+    v.active = f.elements.active.checked;
     await run(p ? db.from("products").update(v).eq("id", p.id).select().single() : db.from("products").insert(v).select().single());
-  });
-  const file = f.querySelector("[type=file]"), view = f.querySelector("[data-view]");
-  const show = () => (view.innerHTML = image ? `<img src="${esc(image)}" alt="" style="max-width:160px;border-radius:12px">` : "Chưa có ảnh");
-  file.onchange = async () => {
-    const x = file.files[0];
-    if (!x || x.size > 2e6) return ask("Ảnh phải nhỏ hơn 2MB");
+  }, true);
+  const drop = f.querySelector(".drop"), file = drop.querySelector("input"), view = drop.querySelector("[data-view]");
+  const show = () => (view.innerHTML = image ? `<img src="${esc(image)}" alt="">` : `<i class="fa-solid fa-cloud-arrow-up fa-2x"></i><br><b>Kéo thả ảnh vào đây</b><br>hoặc chọn ảnh`);
+  const use = async (x) => {
+    if (!x) return;
+    if (x.size > 2e6 || !/^image\/(png|jpeg)$/.test(x.type)) return ask("Chọn ảnh JPG hoặc PNG nhỏ hơn 2MB");
     try {
       const img = await createImageBitmap(x), k = Math.min(1, 200 / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
@@ -2185,10 +2223,12 @@ function product(p) {
       image = c.toDataURL("image/jpeg", .8); show();
     } catch { ask("Không đọc được ảnh này"); }
   };
+  file.onchange = () => use(file.files[0]);
+  drop.ondragover = (e) => e.preventDefault();
+  drop.ondrop = (e) => { e.preventDefault(); use(e.dataTransfer.files[0]); };
   show();
 }
 
-// Nút "Thêm" của 3 tab mở modal mới; bấm vào ảnh để sửa sản phẩm
 document.addEventListener("click", (e) => {
   const open = { "#don-hang": () => trade(false), "#nhap-hang": () => trade(true), "#hang-hoa": () => product() }[location.hash];
   if (e.target.closest("#view [data-add]") && open) { e.stopPropagation(); return open(); }
@@ -2196,24 +2236,33 @@ document.addEventListener("click", (e) => {
   if (pic && can("sua")) product(D.products.find((p) => String(p.id) === pic.dataset.pid));
 }, true);
 
-// ===== Công nợ: hai bảng =====
+// ===== Công nợ =====
 function pay(d) {
-  const customer = d.type === "customer";
-  shell("hand-holding-dollar", (customer ? "Thu nợ: " : "Trả nợ: ") + esc(d.name),
-    field(`Số tiền (còn nợ ${vnd(d.amount)})`, "amount", `type="number" min="1" max="${d.amount}" required`), "Lưu thanh toán",
-    (f) => run(db.from("cash").insert({ type: customer ? "thu" : "chi", [d.type + "_id"]: d.id, amount: Number(f.elements.amount.value), note: "Thanh toán công nợ" })));
+  const c = d.type === "customer";
+  shell("hand-holding-dollar", (c ? "Thu nợ: " : "Trả nợ: ") + esc(d.name), "Còn nợ " + vnd(d.amount),
+    inp("Số tiền " + REQ, "amount", `type="number" min="1" max="${d.amount}" required`), "Lưu thanh toán",
+    (f) => run(db.from("cash").insert({ type: c ? "thu" : "chi", [d.type + "_id"]: d.id, amount: Number(f.elements.amount.value), note: "Thanh toán công nợ" })), true);
 }
+// Thời hạn: ngày giao sớm nhất của các đơn còn nợ
+const due = (d) => {
+  const dates = D.orders.filter((o) => o.kind === "sale" && o.buyer === d.name && o.qty * o.price > o.paid && o.delivery_date).map((o) => o.delivery_date).sort();
+  return d.type === "customer" && dates[0] ? day(dates[0]) : "—";
+};
 VIEWS["cong-no"] = () => {
   const el = document.createElement("div");
   el.className = "dx";
-  const groups = [["customer","Khách hàng cần thu","Thu nợ"], ["supplier","Nhà cung cấp cần trả","Trả nợ"]];
-  el.innerHTML = `<div class="ph"><h1><i class="fa-solid fa-hand-holding-dollar"></i>Công nợ</h1><span class="mut">Nợ phải thu và phải trả</span></div>` +
-    groups.map(([type, title, action]) => {
-      const rows = D.debts.filter((d) => d.type === type);
-      return `<div class="dc s6"><h3>${title}<span style="margin-left:auto">${vnd(rows.reduce((s, d) => s + Number(d.amount), 0))}</span></h3>
-        <table><tr><th>Đối tượng</th><th>Còn nợ</th><th>Thao tác</th></tr>${rows.map((d) =>
-          `<tr><td>${esc(d.name)}</td><td>${vnd(d.amount)}</td><td><button data-pay="${type}:${d.id}">${action}</button></td></tr>`).join("") || `<tr><td colspan="3">Không có công nợ</td></tr>`}</table></div>`;
-    }).join("");
+  const of = (t) => D.debts.filter((d) => d.type === t);
+  const sum = (a) => a.reduce((s, d) => s + Number(d.amount), 0);
+  const card = (label, v, icon, c, bg, bd) => `<div class="dc k kv dk" style="--c:${c};--bg:${bg};--bd:${bd}"><span class="ci"><i class="fa-solid fa-${icon}"></i></span><span class="mut">${label}</span><b>${vnd(v)}</b></div>`;
+  const table = (type, title, who, icon) => `<div class="dc s6">${head(icon, title)}<table><tr><th>#</th><th>${who}</th><th>Còn nợ</th><th>Thời hạn</th><th>Trạng thái</th></tr>${
+    of(type).map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.name)}</td><td>${vnd(d.amount)}</td><td>${due(d)}</td><td><button class="due" title="Bấm để thanh toán" data-pay="${type}:${d.id}">Còn nợ</button></td></tr>`).join("") || `<tr><td colspan="5">Không có công nợ</td></tr>`}</table></div>`;
+  const all = sum(of("customer")) + sum(of("supplier"));
+  el.innerHTML = `<div class="ph"><h1><i class="fa-solid fa-hand-holding-dollar"></i>Công nợ</h1><span class="mut">Quản lý công nợ khách hàng và nhà cung cấp</span></div>
+    ${card("Công nợ khách hàng", sum(of("customer")), "users", "#3b6ef5", "#edf3ff", "#d5e2ff")}
+    ${card("Công nợ nhà cung cấp", sum(of("supplier")), "industry", "#1fae64", "#eafaf1", "#cdf0dc")}
+    ${card("Tổng công nợ", all, "wallet", "#8b5cf6", "#f4efff", "#e3d6ff")}
+    ${table("customer", "Công nợ khách hàng", "Khách hàng", "user")}${table("supplier", "Công nợ nhà cung cấp", "Nhà cung cấp", "building")}
+    <div class="dc" style="background:#edf3ff"><i class="fa-solid fa-circle-info" style="color:#3b6ef5"></i> Tổng công nợ cần thanh toán: <b>${vnd(all)}</b></div>`;
   el.querySelectorAll("[data-pay]").forEach((b) => (b.onclick = () => pay(D.debts.find((d) => d.type + ":" + d.id === b.dataset.pay))));
   return el;
 };
